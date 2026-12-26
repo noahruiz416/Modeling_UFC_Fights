@@ -35,6 +35,7 @@ label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .stage .big{font-size:clamp(72px,15vw,170px);line-height:.85}
 .stage p{font-weight:500}.stage .say{grid-column:1/-1;font-size:17px;margin-top:14px;max-width:none}
 .opts{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding-block:16px;border-bottom:1px solid var(--line)}
+.arch{margin-top:36px}#arch>div{padding:14px 0;border-bottom:1px solid var(--line)}#arch h4{margin:0 0 4px;font:inherit;font-weight:600}#arch p{margin:2px 0}
 .note{color:var(--soft);font-size:15px}.opts .note{flex:1 1 260px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:40px 56px;padding-block:36px 56px}
 .cols>div>div+div{margin-top:36px}.cols h3+p{margin:4px 0 16px}
@@ -103,7 +104,8 @@ a{color:inherit}
     <form class="mine" id="mine" hidden></form>
     <div class="cols">
       <div><div><h3>How it could end</h3><p class="note">Chance of each result. All six add up to 100%.</p><div id="how"></div></div>
-      <div><h3>Why the model leans that way</h3><p class="note">Roughly how many points each area moves the win chance, and toward whom.</p><div id="why"></div></div></div>
+      <div><h3>Why the model leans that way</h3><p class="note">Roughly how many points each area moves the win chance, and toward whom.</p><div id="why"></div></div>
+      <div class="arch"><h3>What kind of fighter</h3><p class="note">Fighters with similar career stats, sorted into six groups. This describes them. It does not change the prediction.</p><div id="arch"></div></div></div>
       <div><h3>Tale of the tape</h3><p class="note">UFC fights only.</p><table class="tape"><tbody id="tape"></tbody></table></div>
     </div>
   </div>
@@ -173,6 +175,17 @@ const dayFor=f=>{const d=S.day??today;return f.last&&d-toDay(f.last)>RETIRED&&!S
 const last=n=>{const w=n.replace(/ (Jr\.?|III|II)$/,'').split(' ');return w[w.length-1]};
 const labels=(a,b)=>last(a.name)===last(b.name)?[a.name,b.name]:[last(a.name),last(b.name)];
 
+const KIND=['Takes people down and holds them there.','Ends fights early, usually by knockout.','Trades at a high pace and knocks people out.','Hunts for submissions, often from bad positions.','Throws a lot, finishes little, wins on the cards.','Kicks, works the body and goes the distance.'];
+function archetype(f){
+  const head=`<h4>${esc(f.name)}`;
+  if(!f.arch)return `<div>${head}</h4><p class="note">Not enough fights. It takes five in the UFC.</p></div>`;
+  const [k,s,o,os,hs,near]=f.arch,strong=hs.filter(h=>h[1]>=60);
+  const fit=s>=.8?'Firm fit':s>=.5?'Fair fit':'Loose fit';
+  return `<div>${head}: ${esc(M.archetypes[k])}</h4><p>${KIND[k]}</p>`+
+    (strong.length?`<p>More than most UFC fighters: ${strong.map(([j,p])=>`${esc(M.habits[j])} (above ${p}%)`).join(', ')}.</p>`:'')+
+    `<p>Most similar: ${near.map(esc).join(', ')}.</p>`+
+    `<p class="note">${fit}. Reshuffle their own fights and they land here ${pct(s)}% of the time${o===null?'':`, and with the ${esc(M.archetypes[o].toLowerCase())}s ${pct(os)}%`}.</p></div>`;
+}
 function choose(side,id){
   const o=side==='a'?'b':'a',f=byId[id];
   if(id===S[o])S[o]=S[side];
@@ -186,7 +199,9 @@ function draw(){
   const r=predict(M,a,b,{dayA:A,dayB:B,limit:S.limit,womens:a.w,rounds:S.rounds,red:S.red||0,top:S.top});
   const blank=!known(a)&&!known(b),pa=pct(r.p),[sa,sb]=labels(a,b);
   $('qa').value=a.name;$('qb').value=b.name;$('na').textContent=a.name;$('nb').textContent=b.name;
-  $('ra').textContent=sub(a);$('rb').textContent=sub(b);
+  const kind=f=>f.arch?' · '+M.archetypes[f.arch[0]]:'';
+  $('ra').textContent=sub(a)+kind(a);$('rb').textContent=sub(b)+kind(b);
+  $('arch').innerHTML=archetype(a)+archetype(b);
   $('pa').textContent=blank?'?':pa+'%';$('pb').textContent=blank?'?':100-pa+'%';
   $('stage').style.setProperty('--p',blank?50:r.p*100);
   const say=[],fav=r.p>=.5?a:b,top=Math.max(pa,100-pa);
@@ -308,7 +323,7 @@ function drawBank(){
   for(let Y=new Date(x0*DAY).getUTCFullYear();Y<=new Date(x1*DAY).getUTCFullYear();Y++){const d=Math.max(toDay(Y+'-01-01'),x0);if(d<=x1)g+=`<text x="${x(d)}" y="${H-6}">${Y}</text>`}
   v.innerHTML=g+`<path d="M${x(x0)} ${y(0)}${pts.map((p,i)=>`${i&&p[0]-pts[i-1][0]>45?'M':'L'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('')}" fill="none" stroke="var(--red)" stroke-width="2"/>`;
 }
-const DROPPED=[['XGBoost','A tool that builds many small decision trees. I tried 72 settings. The best scored 0.6388 against 0.6368 for logistic regression on similar inputs. Averaging the two gained about 0.001, not enough to run two models.'],['Fighting styles','The data sort fighters into distance strikers, clinch fighters and wrestlers. The groups make sense, but knowing them did not improve the picks, on 2017 to 2022 or on later fights.'],['Neural networks','Models that can learn curves and combinations. The best ones ended up acting almost exactly like V.3 and did no better on 2023 and later.'],['Markov chain fight simulator','Steps through a fight 10 seconds at a time. On its own it picked 59.3%. The skill gaps built for it were useful, so V.3 kept those.'],['Style matchups','About 80 versions of southpaw against orthodox, wrestler against striker and so on. Gain too small to tell from luck.'],['Short notice, altitude, time zones, Apex, home country','About 95 sets of inputs. No reliable gain.'],['Grading wins by how one-sided they were','Slightly worse than plain wins and losses.'],['Averaging the model with the betting odds','Barely better than the odds alone.']];
+const DROPPED=[['XGBoost','A tool that builds many small decision trees. I tried 72 settings. The best scored 0.6388 against 0.6368 for logistic regression on similar inputs. Averaging the two gained about 0.001, not enough to run two models.'],['Fighter archetypes','Six groups such as mauler and knockout artist, found from career stats. They describe fighters well, but adding them changed 29 of 2,069 picks from 2023 on, and 14 of those were right.'],['Neural networks','Models that can learn curves and combinations. The best ones ended up acting almost exactly like V.3 and did no better on 2023 and later.'],['Markov chain fight simulator','Steps through a fight 10 seconds at a time. On its own it picked 59.3%. The skill gaps built for it were useful, so V.3 kept those.'],['Style matchups','About 80 versions of southpaw against orthodox, wrestler against striker and so on. Gain too small to tell from luck.'],['Short notice, altitude, time zones, Apex, home country','About 95 sets of inputs. No reliable gain.'],['Grading wins by how one-sided they were','Slightly worse than plain wins and losses.'],['Averaging the model with the betting odds','Barely better than the odds alone.']];
 function drawExp(){
   const e=X.filter(r=>r.gain!==null&&r.name!=='V.2').sort((a,b)=>b.gain-a.gain),mx=e[0].gain;
   $('ideanote').textContent=`Drop in log loss compared with V.2 on ${X[0].choose_n.toLocaleString('en-US')} fights from 2017 to 2022. Longer is better.`;

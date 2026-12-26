@@ -16,5 +16,8 @@ research = ["torch", "xgboost"]
 [tool.setuptools]
 packages = ["ufcdata"]
 
+[tool.setuptools.package-data]
+ufcdata = ["archetypes.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

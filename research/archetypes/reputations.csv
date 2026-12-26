@@ -1,0 +1,42 @@
+fighter,fights,reputation,placed,share_in_reputation,most_often,share,next,next_share,placement_seen_before
+Francis Ngannou,14,Knockout artist,Knockout artist,0.872,Knockout artist,0.872,Brawler,0.092,False
+Derrick Lewis,32,Knockout artist,Knockout artist,0.972,Knockout artist,0.972,Brawler,0.02,True
+Anthony Johnson,19,Knockout artist,Knockout artist,0.994,Knockout artist,0.994,Mauler,0.004,False
+Conor McGregor,15,Knockout artist,Brawler,0.262,Brawler,0.738,Knockout artist,0.262,False
+Alex Pereira,14,Knockout artist,Brawler,0.148,Brawler,0.668,Technical kicker,0.184,False
+Chuck Liddell,23,Knockout artist,Brawler,0.038,Brawler,0.958,Knockout artist,0.038,False
+Junior Dos Santos,23,Knockout artist,Brawler,0.002,Brawler,0.994,Technical kicker,0.004,False
+Mark Hunt,18,Knockout artist,Brawler,0.002,Brawler,0.992,Point fighter,0.006,False
+Khabib Nurmagomedov,13,Mauler,Mauler,1.0,Mauler,1.0,Knockout artist,0.0,False
+Islam Makhachev,19,Mauler,Mauler,0.992,Mauler,0.992,Knockout artist,0.008,False
+Georges St-Pierre,22,Mauler,Mauler,1.0,Mauler,1.0,Knockout artist,0.0,False
+Cain Velasquez,15,Mauler,Knockout artist,0.118,Knockout artist,0.882,Mauler,0.118,False
+Kamaru Usman,20,Mauler,Mauler,0.958,Mauler,0.958,Point fighter,0.018,False
+Daniel Cormier,15,Mauler,Mauler,0.708,Mauler,0.708,Technical kicker,0.152,False
+Colby Covington,17,Mauler,Mauler,0.656,Mauler,0.656,Point fighter,0.344,False
+Merab Dvalishvili,18,Mauler,Mauler,0.954,Mauler,0.954,Point fighter,0.046,False
+Khamzat Chimaev,10,Mauler,Mauler,0.954,Mauler,0.954,Knockout artist,0.042,False
+Curtis Blaydes,22,Mauler,Mauler,0.946,Mauler,0.946,Knockout artist,0.052,False
+Charles Oliveira,38,Submission hunter,Submission hunter,0.94,Submission hunter,0.94,Knockout artist,0.056,True
+Jim Miller,48,Submission hunter,Submission hunter,0.998,Submission hunter,0.998,Mauler,0.002,True
+Demian Maia,33,Submission hunter,Mauler,0.048,Mauler,0.952,Submission hunter,0.048,True
+Ronda Rousey,8,Submission hunter,Knockout artist,0.198,Knockout artist,0.792,Submission hunter,0.198,False
+Brian Ortega,15,Submission hunter,Point fighter,0.026,Point fighter,0.632,Brawler,0.342,False
+Nate Diaz,27,Submission hunter,Submission hunter,0.79,Submission hunter,0.79,Point fighter,0.194,True
+Paul Craig,21,Submission hunter,Submission hunter,0.986,Submission hunter,0.986,Knockout artist,0.014,True
+Fabricio Werdum,18,Submission hunter,Technical kicker,0.078,Technical kicker,0.444,Knockout artist,0.406,False
+Justin Gaethje,16,Brawler,Brawler,1.0,Brawler,1.0,Mauler,0.0,False
+Max Holloway,33,Brawler,Brawler,0.926,Brawler,0.926,Point fighter,0.074,True
+Dustin Poirier,32,Brawler,Brawler,0.602,Brawler,0.602,Knockout artist,0.314,True
+Robbie Lawler,25,Brawler,Brawler,0.864,Brawler,0.864,Technical kicker,0.062,False
+Donald Cerrone,38,Brawler,Brawler,0.972,Brawler,0.972,Knockout artist,0.024,True
+Sean Strickland,25,Point fighter,Point fighter,0.936,Point fighter,0.936,Brawler,0.064,True
+Belal Muhammad,22,Point fighter,Point fighter,0.966,Point fighter,0.966,Mauler,0.034,True
+Dominick Cruz,10,Point fighter,Point fighter,0.972,Point fighter,0.972,Mauler,0.024,False
+Joanna Jedrzejczyk,15,Point fighter,Technical kicker,0.052,Technical kicker,0.942,Point fighter,0.052,False
+Kelvin Gastelum,26,Point fighter,Point fighter,0.762,Point fighter,0.762,Brawler,0.156,True
+Lyoto Machida,24,Technical kicker,Technical kicker,0.786,Technical kicker,0.786,Knockout artist,0.202,True
+Leon Edwards,20,Technical kicker,Technical kicker,0.972,Technical kicker,0.972,Mauler,0.028,False
+Stephen Thompson,23,Technical kicker,Brawler,0.054,Brawler,0.874,Point fighter,0.072,False
+Israel Adesanya,20,Technical kicker,Brawler,0.516,Technical kicker,0.516,Brawler,0.472,False
+Jon Jones,24,Technical kicker,Mauler,0.294,Mauler,0.698,Technical kicker,0.294,False

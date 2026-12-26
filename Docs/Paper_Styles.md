@@ -1,14 +1,14 @@
-# Fighting styles, neural networks and explainable UFC forecasts
+# Fighter archetypes, neural networks and explainable UFC forecasts
 
 Noah · Dec 26, 2026
 
 ## Abstract
 
-Fighters have recognizable styles. Some box from range, some hold opponents against the fence, and some take them down and keep them there. We ask whether a model can find these styles in the data, whether knowing them improves a forecast of who wins, and whether neural networks can find something that a simple model misses.
+Fans sort fighters into types. Khabib Nurmagomedov is a mauler, Francis Ngannou is a knockout artist, Charles Oliveira hunts submissions. We ask whether career statistics support those labels, whether knowing a fighter’s type improves a forecast of who wins, and whether neural networks can find something that a simple model misses.
 
-Our starting point is Version 3, a model that adds up 63 weighted inputs and can therefore explain every forecast it makes. We scored 172 alternative configurations against it on 2,868 fights from 2017 to 2022. We then fixed seven of them in writing and tested those once, on 2,069 fights from 2023 to 2026.
+The labels hold up fairly well. We gave a clustering method the career statistics of 1,289 fighters and no names or labels. It found six groups that a fan would recognize: maulers, knockout artists, brawlers, submission hunters, point fighters and technical kickers. Nurmagomedov lands with the maulers every time his fights are resampled, and Ngannou with the knockout artists 87% of the time. The groups shade into one another, though, and many fighters sit between two.
 
-Grouping works as a description. The data separate distance strikers, clinch fighters and wrestlers, and the groups contain the names a fan would expect. It does not work as a forecasting tool: none of the seven alternatives beat Version 3 on the later fights. The closest were level with it, and the neural network that had looked best in the first stage came last.
+The labels do not improve the forecast. Our baseline is Version 3, a model that adds up 63 weighted inputs and can therefore explain every forecast it makes. On 2,069 fights from 2023 to 2026, adding the archetypes changed 29 of its picks, and 14 of the new picks were right. An earlier search over 172 other configurations, covering simpler style groups and neural networks, ended the same way: none of its seven finalists beat Version 3.
 
 The networks also turned out to be close to simple sums themselves. A weighted sum of the same inputs reproduces about 98% of the variation in the best network’s forecasts. We therefore keep Version 3, which predicts as well as anything we tried and is the easiest to explain.
 
@@ -16,13 +16,13 @@ The networks also turned out to be close to simple sums themselves. A weighted s
 
 “Styles make fights” is one of the oldest ideas in combat sports. If it is true in a way data can capture, two fighters of equal ability should not always be an even match. A wrestler might trouble one kind of striker and struggle with another.
 
-Our [first paper](Paper.md) built a model that rates each fighter and compares the ratings. It has no notion of style beyond that. Here we ask three questions:
+Our [first paper](Paper.md) built a model that rates each fighter and compares the ratings. It has no notion of what type of fighter someone is. Here we ask three questions:
 
-1. Can fighters be sorted into meaningful styles using only the statistics we already collect?
-2. Does knowing the styles improve the forecast of who wins?
+1. If we add up a fighter’s statistics across their career, do they fall into a common group with other fighters, and does that group match their reputation?
+2. Does knowing each fighter’s group improve the forecast of who wins?
 3. Can neural networks, which are free to find their own patterns, do better?
 
-The answers are yes, no and no.
+The answers are mostly yes, no and no.
 
 We also hold every model to a second standard: it should be possible to say why it picked someone. A forecast that cannot be explained is hard to check, hard to correct and hard to trust. When two models predict equally well, we prefer the one that can answer that question.
 
@@ -38,6 +38,8 @@ Version 3 is the baseline throughout this paper. Every alternative is described 
 
 ### 1.2 Terms used throughout
 
+- **Archetype** is one of six groups of fighters with similar career statistics. Section 3 explains how they are found.
+- **Resampling** a fighter means drawing their own fights again at random, so some count twice and some not at all, and placing them again. A label that survives this does not depend on one or two fights.
 - **Log loss** scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693. Version 3 scores 0.618 on the 2023 to 2026 fights.
 - **Gain** is the amount by which a model lowers log loss compared with Version 3. A negative gain means it did worse.
 - **Standard error (SE)** measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
@@ -65,7 +67,9 @@ Trying many ideas on the same fights guarantees that some will look good by luck
 
 In both stages each year is predicted by a model that learned from earlier years only. An alternative would replace Version 3 only if its gain were clearly above zero after allowing for seven attempts.
 
-The later fights had already been used to compare Version 3 with Version 2. No style or network in this paper had been scored on them.
+The later fights had already been used to compare Version 3 with Version 2. None of the seven finalists had been scored on them.
+
+The six archetypes came afterward and are not among those 172 configurations or seven finalists. We tested them on the same two sets of fights, but by then we had seen results on both. Their scores are a check, not a fresh test.
 
 ### 2.3 What counts as an explanation
 
@@ -76,56 +80,124 @@ We ask two things of each model:
 
 Every model here also passes a basic fairness check. Swapping the two fighters turns a 70% forecast into exactly 30%, so no forecast depends on who is listed first.
 
-## 3 Grouping fighters by style
+## 3 Do fighters fall into archetypes?
 
 ### 3.1 How the groups are made
 
-We describe each fighter by 12 rates that say how they fight, not how well. Knockdowns, accuracy, age and results are left out, because a group built on them would mostly separate good fighters from bad ones.
+We take every fighter with at least five UFC fights, 1,289 in all, and add up their statistics across their career. That gives 16 numbers per fighter:
+
+- **How they win:** the share of their fights won by knockout, by submission and by decision, and how long their fights last.
+- **What they do:** knockdowns, takedowns, submission attempts, ground strikes and total strikes per minute, accuracy, time in control, and the share of strikes that go to the legs, to the body or are thrown in the clinch.
+- **What is done to them:** strikes absorbed and time spent being controlled.
+
+Each career is pulled slightly toward the UFC average, as if the fighter had two extra average fights. Without this, someone who won five fights in a hurry would look more extreme than someone who did it for a decade.
 
 A method called k-means then sorts fighters into groups. It places a chosen number of centers among the fighters, assigns each fighter to the nearest one, moves each center to the average of its members, and repeats until nothing changes. No one tells it what a wrestler is.
 
-Fighters with fewer than three UFC fights are not grouped. Without that rule, the method mostly finds a group of newcomers, whose rates all sit near the average because there is so little to go on.
+We chose the number of groups by refitting on resampled fighters and checking how similar the answer was. From four to six groups the answer barely changes. With seven it starts to shift, so six is the most detail the data support.
 
-### 3.2 The three groups
+### 3.2 The six archetypes
 
-We tried several numbers of groups. Three was the most stable, meaning that refitting on different fights gave nearly the same answer.
+| Archetype | Fighters | What sets them apart | Clear examples |
+| --- | --- | --- | --- |
+| Mauler | 228 | 3 takedowns per 15 minutes and 37% of the fight in control | Khabib Nurmagomedov, Georges St-Pierre, Islam Makhachev |
+| Knockout artist | 163 | Wins 36% of fights by knockout, and fights average under 8 minutes | Tom Aspinall, Anthony Johnson, Derrick Lewis |
+| Brawler | 236 | Wins 30% by knockout at a high pace, and absorbs a lot in return | Justin Gaethje, Mark Hunt, Max Holloway |
+| Submission hunter | 233 | Wins 27% by submission, and spends more time than most being controlled | Jim Miller, Paul Craig, Charles Oliveira |
+| Point fighter | 179 | Throws the most, 10 strikes a minute, but finishes little | Belal Muhammad, Dominick Cruz, Sean Strickland |
+| Technical kicker | 250 | Sends the most strikes to the legs and body, and goes to decisions | Leon Edwards, Joanna Jędrzejczyk, Lyoto Machida |
 
-| Group | What they do | Typical members |
-| --- | --- | --- |
-| Distance strikers | Throw and face the most strikes, almost all from range | Max Holloway, José Aldo, Robert Whittaker |
-| Clinch fighters | Strike less, do more of it in the clinch and to the body, and are held down more often | Jorge Masvidal, Jan Błachowicz, Francis Ngannou |
-| Wrestlers | Attempt the most takedowns and spend the most time in control | Islam Makhachev, Kamaru Usman, Demian Maia |
+![Each archetype stands out on the habits its name suggests](figures/styles_profiles.png)
 
-![Each group stands out on the habits its name suggests](figures/styles_profiles.png)
-
-*Figure 1. Average profile of each style group on nine of the 12 rates. Fighters with at least three UFC fights, 2005 to 2022.*
+*Figure 1. Average profile of each archetype on 11 of the 16 numbers. 1,289 fighters with at least five UFC fights, through December 12, 2026.*
 
 The names are ours. The method returns only numbers, and we named each group after looking at its averages and members.
 
-### 3.3 How real are the groups?
+Knockout artists and brawlers both knock people out. The difference is how they get there. Knockout artists end fights early at an ordinary pace, while brawlers trade at volume for longer.
+
+### 3.3 Do the archetypes match reputations?
+
+We listed 41 well-known fighters with the archetype each is known for, then compared that with where the method put them. To see how firm each placement is, we resampled the fighter’s own fights 500 times.
+
+| Fighter | Known as | Placed with | How often |
+| --- | --- | --- | --- |
+| Khabib Nurmagomedov | Mauler | Maulers | 100% |
+| Islam Makhachev | Mauler | Maulers | 99% |
+| Francis Ngannou | Knockout artist | Knockout artists | 87% |
+| Justin Gaethje | Brawler | Brawlers | 100% |
+| Charles Oliveira | Submission hunter | Submission hunters | 94% |
+| Leon Edwards | Technical kicker | Technical kickers | 97% |
+| Conor McGregor | Knockout artist | Brawlers | 74% |
+| Alex Pereira | Knockout artist | Brawlers | 67% |
+| Cain Velasquez | Mauler | Knockout artists | 88% |
+| Ronda Rousey | Submission hunter | Knockout artists | 79% |
+| Demian Maia | Submission hunter | Maulers | 95% |
+
+In total, 27 of the 41 matched. That figure flatters the method, because we had already seen where 13 of them landed when we wrote the list. Among the other 28, 15 matched, against about 5 expected by chance.
+
+The claims in the abstract hold. Nurmagomedov ranks above 99% of fighters for takedowns, time in control and ground strikes. Ngannou ranks above 99% for knockout wins.
+
+The misses mostly make sense too. Five of the eight fighters known as knockout artists landed with the brawlers, because they throw more and take longer. Maia is famous for submissions, but his numbers show a man who takes opponents down and holds them there. Velasquez wrestled like a mauler and finished like a knockout artist, and the finishing won out.
+
+### 3.4 How real are the groups?
 
 They are useful labels, but not separate species.
 
-- **There are no clean gaps.** Styles blend into one another. About a third of the records sit almost as close to a second group as to their own. Charles Oliveira is one: he counted as a clinch fighter in one fit and as a wrestler in a later one.
-- **They partly reflect the opponent.** For fighters with at least eight UFC fights, we sorted each one twice, once from their odd-numbered fights and once from their even-numbered ones. The two labels agreed 61% of the time, against 34% by chance. A fighter’s numbers depend on who they fought as well as how they like to fight.
+- **There are no clean gaps.** A second method, which looks for separate islands of fighters, found none. The archetypes are regions of one continuous cloud.
+- **Many fighters sit near a border.** When fights are resampled, 39% of fighters land in their own group at least 80% of the time. For 14%, it is less than half the time. Israel Adesanya splits almost evenly between technical kicker and brawler.
+- **They are partly stable over a career.** We sorted 643 fighters with ten or more fights twice, from alternate fights. The two labels agreed 49% of the time, against 17% by chance.
 
-### 3.4 Do some styles beat others?
+### 3.5 Do some archetypes beat others?
 
-This is the “styles make fights” question. For each pair of groups we compare how often the first group won with how often Version 3, which knows nothing about groups, expected it to win. A gap between the two would mean that style matters beyond ability.
+This is the “styles make fights” question. We compare how often each archetype beat the others with how often Version 3, which knows nothing about archetypes, expected it to. A gap between the two would mean that type matters beyond ability. Each fighter is placed using only their earlier fights, and needs at least three.
 
-| Matchup | 2017–22 expected | 2017–22 won | 2023–26 expected | 2023–26 won |
+| Against all other archetypes | 2017–22 expected | 2017–22 won | 2023–26 expected | 2023–26 won |
 | --- | --- | --- | --- | --- |
-| Strikers against clinch fighters | 51.7% | 44.7% | 50.1% | 47.9% |
-| Strikers against wrestlers | 43.0% | 40.9% | 40.4% | 39.8% |
-| Clinch fighters against wrestlers | 43.6% | 46.5% | 42.1% | 43.8% |
+| Mauler | 58.2% | 59.0% | 59.7% | 57.4% |
+| Knockout artist | 50.3% | 51.2% | 51.7% | 51.6% |
+| Technical kicker | 49.9% | 55.5% | 49.6% | 50.4% |
+| Submission hunter | 47.4% | 46.6% | 48.3% | 45.6% |
+| Point fighter | 47.5% | 45.2% | 47.6% | 47.5% |
+| Brawler | 47.2% | 43.6% | 43.6% | 46.3% |
 
-One gap stands out. From 2017 to 2022, strikers won seven points less often than expected against clinch fighters (356 fights, SE 2.5 points). It did not hold up. In the 303 later fights the gap was 2.2 points (SE 2.7), and from 2008 to 2016 there was essentially none.
+Maulers win the most. Version 3 already expects that, because it sees their takedowns, control and ratings.
 
-Wrestlers do beat strikers more often than not. Version 3 already expects that, because its ratings and grappling inputs show that those wrestlers are better fighters on average.
+One pairing stood out. From 2017 to 2022, technical kickers beat brawlers 13 points more often than expected (112 fights, SE about 4.5 points). In the 106 later fights the gap was 3 points, which is well within chance. With 15 pairings to look at, one large gap is not surprising.
 
-## 4 Using styles to forecast
+## 4 Using archetypes to forecast
 
-We tried the idea in several forms, from the most literal to the most flexible. Each one keeps all of Version 3 and adds something to it.
+Once every fighter has a category, the category can be an input like any other. The question is whether it tells the model something it did not already know.
+
+### 4.1 The six archetypes as inputs
+
+For each test year we refit the groups on careers up to January 1, then placed each fighter using only their earlier fights. Fighters with fewer than three fights get no archetype. We added the result to Version 3 in five forms:
+
+- **Archetype.** One yes-or-no input per group.
+- **Partial membership.** Six shares instead of one label, so a fighter can be mostly a brawler and partly a technical kicker.
+- **Archetype matchup.** The pairing of the two archetypes as well, so the model can learn that brawlers struggle with technical kickers.
+- **Partial membership matchup.** The same pairing, built from the six shares.
+- **Own weights for each archetype.** Rating, age, striking and grappling can each matter more or less depending on the types involved.
+
+| Added to Version 3 | Log loss | Accuracy | Gain | 95% interval | Picks changed | Of those, right |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Nothing** | **0.6177** | **66.3%** |  |  |  |  |
+| Archetype | 0.6181 | 66.3% | −0.0004 | −0.0013 to 0.0005 | 29 | 14 |
+| Partial membership | 0.6176 | 66.4% | 0.0000 | −0.0009 to 0.0010 | 31 | 16 |
+| Archetype matchup | 0.6186 | 65.9% | −0.0009 | −0.0026 to 0.0007 | 49 | 20 |
+| Partial membership matchup | 0.6176 | 66.3% | 0.0001 | −0.0015 to 0.0018 | 56 | 28 |
+| Own weights for each archetype | 0.6194 | 66.7% | −0.0018 | −0.0045 to 0.0010 | 80 | 44 |
+
+The table covers 2,069 fights from 2023 to 2026. On the 2017 to 2022 fights, all five forms had a worse log loss than plain Version 3.
+
+When the archetype changed a pick, the new pick was right about half the time, which is a coin flip. It moved the average forecast by 0.7 percentage points.
+
+**The label is not empty.** It helps a model that knows very little. With only our UFC rating as an input, adding the archetype raised accuracy from 56.1% to 57.2% on the later fights, and the gain in log loss was 0.0028 (95% interval 0.0002 to 0.0054). On the 2017 to 2022 fights that gain was smaller and could be luck. With rating and age, accuracy went from 62.5% to 62.9%, also within luck.
+
+**Version 3 already has what the label says.** An archetype is a summary of takedowns, control, knockdowns, pace and results. Version 3 sees most of those numbers directly, so a one-word summary of them adds nothing.
+
+### 4.2 Earlier style groups
+
+Before the archetypes we tried a narrower grouping. It used 12 rates that say how a fighter fights but not how they win, and it gave three groups: distance strikers, clinch fighters and wrestlers. A four-group version was nearly as stable. These went through the full two-stage test, in several forms:
 
 - **Group label.** Each fighter’s group enters as an input, so the model can learn that members of one group do slightly better or worse than their ratings suggest.
 - **Group matchup.** The pair of groups enters instead, so the model can learn that strikers struggle with clinch fighters in particular.
@@ -133,7 +205,7 @@ We tried the idea in several forms, from the most literal to the most flexible. 
 - **Style rates without groups.** The 22 style numbers enter directly. If the groups were throwing away useful detail, this would recover it.
 - **Past results against similar opponents.** This one uses no groups at all. It is described next.
 
-### 4.1 Learning from similar opponents
+### 4.3 Learning from similar opponents
 
 Suppose a fighter is about to face a high-volume kickboxer who rarely wrestles. Their earlier fights against that kind of opponent should tell us more than their fights against wrestlers.
 
@@ -145,7 +217,7 @@ h = \frac{\sum_i s_i \,(\text{won}_i - p_i)}{\sum_i s_i + 1}
 
 Here s is the similarity of past opponent i to the next one, from 0 to 1. The term in brackets is 1 or 0 for a win or loss, minus the chance Version 3 gave at the time. The extra 1 at the bottom keeps the result near zero when there are few similar opponents. A positive h means the fighter has beaten expectations against this type.
 
-### 4.2 Results on 2017 to 2022
+### 4.4 Style group results on 2017 to 2022
 
 | Added to Version 3 | Gain | SE |
 | --- | --- | --- |
@@ -207,7 +279,7 @@ But most of it is not new. Between 74% and 85% of what the learned vectors conta
 
 ## 6 The 2023 to 2026 test
 
-The seven finalists are the four from section 4 and the best of each network approach from section 5. All seven had looked better than Version 3 on the selection fights. None did on the later ones.
+The seven finalists are the four from sections 4.2 to 4.4 and the best of each network approach from section 5. All seven had looked better than Version 3 on the selection fights. None did on the later ones.
 
 ![Every finalist lost its edge on the later fights](figures/styles_final_test.png)
 
@@ -263,7 +335,7 @@ Version 3 starts from an even fight and lets each area push the forecast toward 
 | Red corner | +0.22 |
 | **Total** | **−0.56, which is a 36% chance** |
 
-Nothing is left over. The reasons are the forecast, not a story told about it afterward. The style-group and similar-opponent models keep this property, because each only adds lines to the table.
+Nothing is left over. The reasons are the forecast, not a story told about it afterward. The archetype, style-group and similar-opponent models keep this property, because each only adds lines to the table.
 
 ### 7.3 What the networks turned out to be doing
 
@@ -286,7 +358,7 @@ A network does not come with such a table, so we looked for other ways in.
 | Model | Reasons add up exactly | Reasons in plain terms | Accuracy against Version 3 |
 | --- | --- | --- | --- |
 | Version 3 | Yes | Yes |  |
-| Style groups | Yes | Yes | Level |
+| Archetypes and style groups | Yes | Yes | Level |
 | Results against similar opponents | Yes | Yes | Level |
 | Vectors from fight history | Yes | No | Level |
 | Fighter-state network correction | Only the Version 3 part | Only the Version 3 part | Level |
@@ -296,7 +368,7 @@ People often assume that a harder-to-explain model buys better forecasts. Here i
 
 ## 8 What we could have missed
 
-“We found nothing” can mean that nothing is there or that we could not see it. To tell the two apart, we planted fake style effects of known size in the data and checked how often our tests found them.
+“We found nothing” can mean that nothing is there or that we could not see it. To tell the two apart, we planted fake style effects of known size in the data and checked how often our tests found them. We did this for the earlier style groups. With six archetypes there are fewer fights per pairing, so small effects are harder still to see.
 
 - **Large effects would have been found.** When the opponent’s group typically shifted an even fight by about seven points, the test caught it 90% of the time.
 - **Small effects could be hiding.** Shifts of about half that size were caught in only 15% to 55% of trials, depending on the form they took. A real but modest style effect is still possible.
@@ -311,15 +383,20 @@ Other limits apply:
 
 ## 9 Conclusion
 
-Fighters can be grouped by style from ordinary fight statistics, and the groups make sense to a fan. They help us describe a matchup. They do not help us predict it, at least not beyond what Version 3 already knows from ratings, age, striking and grappling.
+The data support many of the things fans say about fighters. From career statistics alone, Nurmagomedov is a mauler, Ngannou is a knockout artist and Oliveira is a submission hunter. The groups have soft edges, and about one fighter in seven does not sit firmly in any of them.
+
+The archetypes help us describe a fighter. They do not help us predict who wins, at least not beyond what Version 3 already knows from ratings, age, striking and grappling.
 
 Neural networks reached the same place from the other direction. Free to find any pattern, they rebuilt something close to Version 3: straight lines, simple sums, and an overall strength score adjusted for opponents.
 
-So Version 3 stays as the forecasting model. Style groups are worth keeping as a label beside the forecast, where they help a reader picture the fight, as long as nobody mistakes them for a reason to change the number.
+So Version 3 stays as the forecasting model. The archetypes are worth keeping as a label beside the forecast, with a note on how firmly each fighter fits, as long as nobody mistakes them for a reason to change the number.
 
 ## Reproducibility
 
-The code for the style groups, the similar-opponent model and the networks is in the `research/neural` folder of the [modeling\_ufc\_fights repository](https://github.com/noahruiz416/modeling_ufc_fights/tree/claude/ufc-model-redux), on the branch `claude/ufc-model-redux`. The folder also holds the test plan as it was written before the final scoring, and the scores of all 172 configurations.
+The code is in the [modeling\_ufc\_fights repository](https://github.com/noahruiz416/modeling_ufc_fights/tree/claude/ufc-model-redux), on the branch `claude/ufc-model-redux`:
+
+- `research/archetypes` finds the six archetypes, checks them against reputations and tests them as inputs. It lists the placement of all 1,289 fighters and all 41 reputations.
+- `research/neural` has the earlier style groups, the similar-opponent model and the networks. It also holds the test plan as it was written before the final scoring, and the scores of all 172 configurations.
 
 The experiments were run and this paper was drafted with Claude, an AI system.
 

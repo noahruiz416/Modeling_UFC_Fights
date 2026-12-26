@@ -1,0 +1,73 @@
+stage,archetype,against,fights,version_3_expected,won
+2017 to 2022,Mauler,Knockout artist,46,0.5947,0.587
+2017 to 2022,Mauler,Brawler,103,0.5936,0.6311
+2017 to 2022,Mauler,Submission hunter,50,0.542,0.54
+2017 to 2022,Mauler,Point fighter,80,0.5755,0.5875
+2017 to 2022,Mauler,Technical kicker,82,0.5898,0.5732
+2017 to 2022,Knockout artist,Mauler,46,0.4053,0.413
+2017 to 2022,Knockout artist,Brawler,94,0.5318,0.5426
+2017 to 2022,Knockout artist,Submission hunter,29,0.5853,0.6207
+2017 to 2022,Knockout artist,Point fighter,34,0.5035,0.5588
+2017 to 2022,Knockout artist,Technical kicker,57,0.4928,0.4561
+2017 to 2022,Brawler,Mauler,103,0.4064,0.3689
+2017 to 2022,Brawler,Knockout artist,94,0.4682,0.4574
+2017 to 2022,Brawler,Submission hunter,65,0.5378,0.4769
+2017 to 2022,Brawler,Point fighter,108,0.497,0.5556
+2017 to 2022,Brawler,Technical kicker,112,0.4716,0.3393
+2017 to 2022,Submission hunter,Mauler,50,0.458,0.46
+2017 to 2022,Submission hunter,Knockout artist,29,0.4147,0.3793
+2017 to 2022,Submission hunter,Brawler,65,0.4622,0.5231
+2017 to 2022,Submission hunter,Point fighter,57,0.5335,0.4912
+2017 to 2022,Submission hunter,Technical kicker,50,0.4704,0.42
+2017 to 2022,Point fighter,Mauler,80,0.4245,0.4125
+2017 to 2022,Point fighter,Knockout artist,34,0.4965,0.4412
+2017 to 2022,Point fighter,Brawler,108,0.503,0.4444
+2017 to 2022,Point fighter,Submission hunter,57,0.4665,0.5088
+2017 to 2022,Point fighter,Technical kicker,99,0.4811,0.4646
+2017 to 2022,Technical kicker,Mauler,82,0.4102,0.4268
+2017 to 2022,Technical kicker,Knockout artist,57,0.5072,0.5439
+2017 to 2022,Technical kicker,Brawler,112,0.5284,0.6607
+2017 to 2022,Technical kicker,Submission hunter,50,0.5296,0.58
+2017 to 2022,Technical kicker,Point fighter,99,0.5189,0.5354
+2017 to 2022,Mauler,Any other,361,0.5817,0.59
+2017 to 2022,Knockout artist,Any other,260,0.5031,0.5115
+2017 to 2022,Brawler,Any other,482,0.4716,0.4357
+2017 to 2022,Submission hunter,Any other,251,0.4737,0.4661
+2017 to 2022,Point fighter,Any other,378,0.4746,0.4524
+2017 to 2022,Technical kicker,Any other,400,0.499,0.555
+2023 to 2026,Mauler,Knockout artist,46,0.5741,0.5
+2023 to 2026,Mauler,Brawler,95,0.6092,0.5684
+2023 to 2026,Mauler,Submission hunter,42,0.5888,0.5952
+2023 to 2026,Mauler,Point fighter,58,0.6086,0.5862
+2023 to 2026,Mauler,Technical kicker,85,0.5906,0.6
+2023 to 2026,Knockout artist,Mauler,46,0.4259,0.5
+2023 to 2026,Knockout artist,Brawler,89,0.5345,0.5169
+2023 to 2026,Knockout artist,Submission hunter,27,0.573,0.4815
+2023 to 2026,Knockout artist,Point fighter,35,0.5203,0.5714
+2023 to 2026,Knockout artist,Technical kicker,61,0.5316,0.5082
+2023 to 2026,Brawler,Mauler,95,0.3908,0.4316
+2023 to 2026,Brawler,Knockout artist,89,0.4655,0.4831
+2023 to 2026,Brawler,Submission hunter,49,0.4301,0.5102
+2023 to 2026,Brawler,Point fighter,61,0.4749,0.541
+2023 to 2026,Brawler,Technical kicker,106,0.4335,0.4057
+2023 to 2026,Submission hunter,Mauler,42,0.4112,0.4048
+2023 to 2026,Submission hunter,Knockout artist,27,0.427,0.5185
+2023 to 2026,Submission hunter,Brawler,49,0.5699,0.4898
+2023 to 2026,Submission hunter,Point fighter,32,0.5074,0.4375
+2023 to 2026,Submission hunter,Technical kicker,43,0.4729,0.4419
+2023 to 2026,Point fighter,Mauler,58,0.3914,0.4138
+2023 to 2026,Point fighter,Knockout artist,35,0.4797,0.4286
+2023 to 2026,Point fighter,Brawler,61,0.5251,0.459
+2023 to 2026,Point fighter,Submission hunter,32,0.4926,0.5625
+2023 to 2026,Point fighter,Technical kicker,58,0.4985,0.5345
+2023 to 2026,Technical kicker,Mauler,85,0.4094,0.4
+2023 to 2026,Technical kicker,Knockout artist,61,0.4684,0.4918
+2023 to 2026,Technical kicker,Brawler,106,0.5665,0.5943
+2023 to 2026,Technical kicker,Submission hunter,43,0.5271,0.5581
+2023 to 2026,Technical kicker,Point fighter,58,0.5015,0.4655
+2023 to 2026,Mauler,Any other,326,0.5967,0.5736
+2023 to 2026,Knockout artist,Any other,258,0.5166,0.5155
+2023 to 2026,Brawler,Any other,400,0.4364,0.4625
+2023 to 2026,Submission hunter,Any other,193,0.4834,0.456
+2023 to 2026,Point fighter,Any other,244,0.4762,0.4754
+2023 to 2026,Technical kicker,Any other,353,0.4962,0.5042

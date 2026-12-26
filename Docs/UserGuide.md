@@ -19,7 +19,12 @@ There are three sections below the prediction:
   - Why the model leans that way: how much each area, such as Striking or Age, moves the prediction and towards which fighter
   - Tale of the tape: the stats for both fighters, using UFC fights only
 
-For example, if the Age bar points towards the red fighter, we can interpret that as age pushing the model to predict that the red fighter wins.
+For example, if the Age bar points toward the red fighter, we can interpret that as age pushing the model to predict that the red fighter wins.
+
+### What Kind of Fighter
+Fighters with at least 5 UFC fights are sorted into one of six groups with similar career stats: mauler, knockout artist, brawler, submission hunter, point fighter or technical kicker. You also get the three fighters most like them. A firm fit means they land in the same group at least 80% of the time when their own fights are redrawn at random. A fair fit is 50% to 79%, and anything less is loose.
+
+This only describes the fighter. It does not change the prediction, because it did not improve it when I tested it.
 
 ### My Picks
 When you load an upcoming fight you can save your own pick, along with your percentage, a paper bet and who the other apps picked. Once the fight is over your record shows up under My picks. A paper bet keeps the odds from when you saved it, and picks lock once the card starts.

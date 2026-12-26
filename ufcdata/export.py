@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import apps, clean, espn, experiments, features, ledger, model, ratings, upcoming
+from . import apps, archetypes, clean, espn, experiments, features, ledger, model, ratings, upcoming
 
 APP_DIR = Path(__file__).resolve().parent.parent / "app"
 RECORD_FROM = 2023  # earlier years were used to choose the model
@@ -127,6 +127,9 @@ def write(st, events: list[dict], board, preds, out: Path = APP_DIR) -> list[dic
         limits = fights.loc[g.fight_id, "weight_limit_lbs"].dropna()
         rows.append(fighter(fid, names[fid], st, last, fights.loc[last.fight_id, "is_womens"],
                             limits.iloc[-1] if len(limits) else None))
+    kinds = archetypes.describe(history)
+    for r in rows:
+        r["arch"] = kinds.get(r["id"])  # None below five UFC fights
     rows += [fighter(fid, n, st, None, w, limit) for fid, (n, w, limit) in new.items()]
     rows.sort(key=lambda r: r["last"] or "9999", reverse=True)
     b = past_fights(st, preds)
@@ -137,6 +140,7 @@ def write(st, events: list[dict], board, preds, out: Path = APP_DIR) -> list[dic
     _lines(out / "experiments.json", json.loads(board.round(4).to_json(orient="records")))
     _lines(out / "compare.json", [apps.compare(ledger.LEDGER, b)])
     _lines(out / "model.json", [st.model | {"stats": STATS, "summary": summary,
+                                            "archetypes": archetypes.NAMES, "habits": archetypes.RATES,
                                             "built": str(pd.Timestamp.today().date())}])
     print(f"{len(rows)} fighters, {len(upcoming_cards)} cards, {len(past)} past predictions -> {out}")
     return lines

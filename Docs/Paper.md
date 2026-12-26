@@ -325,7 +325,7 @@ Better inputs mattered more than a more flexible model. Every feature set that a
 
 The odds remain ahead. They can reflect injuries, training-camp news, weigh-ins and other bettors’ judgment, none of which our data contain. We did not test which of these explains the gap.
 
-A [second paper](Paper_Styles.md) tests whether fighting styles or neural networks can improve on Version 3. They did not.
+A [second paper](Paper_Styles.md) tests whether fighter archetypes or neural networks can improve on Version 3. They did not.
 
 Several limits apply:
 

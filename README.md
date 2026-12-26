@@ -32,7 +32,7 @@ Each input has one weight, and a prediction is the sum of the weighted inputs. T
 Most of the ideas I tried did not beat Version 3. The two papers cover them in detail.
 
  - **More complex models.** A fight simulator and XGBoost, a tool that builds many small decision trees, did no better with the same inputs.
- - **Fighting styles.** Fighters do sort into distance strikers, clinch fighters and wrestlers. The groups describe a matchup well, but knowing them did not improve the predictions.
+ - **Fighter archetypes.** Career stats do sort fighters into groups such as maulers (Khabib) and knockout artists (Ngannou). The app shows them, but knowing them did not improve the predictions.
  - **Neural networks.** These can learn curves and combinations that a weighted sum cannot. The best ones ended up behaving almost exactly like Version 3.
 
 # How to Run the Project
@@ -67,7 +67,7 @@ Below is what you will find in each folder of this repository.
 - [Model Comparison](Docs/Model_Comparison.md): all three versions on the same fights
 - [User Guide](Docs/UserGuide.md): how to use the web app
 - [First paper](Docs/Paper.md): how Version 3 was built, what worked, and how to read its weights
-- [Second paper](Docs/Paper_Styles.md): fighting styles, neural networks and why I kept the simpler model
+- [Second paper](Docs/Paper_Styles.md): fighter archetypes, neural networks and why I kept the simpler model
 
 ### app
 The web app. It runs in the browser and does not need a server.
@@ -76,7 +76,7 @@ The web app. It runs in the browser and does not need a server.
 The code that pulls the data, cleans it, builds the inputs, trains the model and runs the experiments.
 
 ### research
-[research/neural](research/neural) has the code behind the second paper.
+[research/archetypes](research/archetypes) and [research/neural](research/neural) have the code behind the second paper.
 
 ### ledger
 Predictions saved before each card, their results, and the picks from other apps.

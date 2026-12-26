@@ -38,7 +38,7 @@ Jump to section:
 
 - Paper or other resource for more information:
   - [First paper](Paper.md), which lists all 63 inputs and their weights
-  - [Second paper](Paper_Styles.md), which tests fighting styles and neural networks against this model
+  - [Second paper](Paper_Styles.md), which tests fighter archetypes and neural networks against this model
   - Code: [ufcdata/model.py](../ufcdata/model.py) and [ufcdata/ratings.py](../ufcdata/ratings.py)
   - Original model card: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model/blob/main/Docs/Model_Card.md
 
@@ -136,5 +136,5 @@ Jump to section:
 - The model does not know about injuries, short notice changes, missed weight or training camps
 - I designed the inputs after the test fights had already happened. Because of this the first real test will be the card on January 16, 2027
 - When the model and the betting odds are 15 points or more apart, the odds have been the better guess
-- The model has no idea of fighting style. I tested style groups and neural networks, and neither improved the predictions
+- The model is not told what type of fighter someone is. I tested fighter archetypes and neural networks, and neither improved the predictions
 - ESPN is missing records for some older fighters, so their record before the UFC is left blank
