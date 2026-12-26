@@ -43,6 +43,7 @@ def test_answer_adds_up_and_is_saved_once(client):
     r = ask(client, app="t").json()
     assert r["a_win"] + r["b_win"] == pytest.approx(1)
     assert sum(sum(s.values()) for s in r["how"].values()) == pytest.approx(1, abs=.001)
+    assert r["goes_to_decision"] == pytest.approx(r["how"]["a"]["Decision"] + r["how"]["b"]["Decision"], abs=.001)
     again = ask(client, app="t").json()
     assert r["new"] and not again["new"] and again["id"] == r["id"]
     assert ask(client, rounds=5, app="t").json()["id"] != r["id"]

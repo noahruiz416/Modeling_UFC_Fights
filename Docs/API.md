@@ -49,6 +49,7 @@ What comes back:
 |---|---|
 | `a_win`, `b_win` | Chance of each fighter winning |
 | `how` | Chance of each fighter winning by knockout, submission or decision. All six add up to 1 |
+| `goes_to_decision` | Chance the fight reaches the judges, whoever wins |
 | `reasons` | Roughly how many points each area moves the win chance, and toward whom |
 | `a.archetype`, `b.archetype` | What kind of fighter each one is. This does not change the prediction |
 | `notes` | Anything that makes the prediction less certain, such as a fighter with few UFC fights |

@@ -1,6 +1,7 @@
 """The /v1 API: predictions you can call from any program, saved in the database as they are made."""
 import json
 import threading
+import time
 from datetime import date as Date
 from typing import Literal
 
@@ -207,6 +208,7 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
         "a": _fighter(L, a), "b": _fighter(L, b), "a_win": round(w, 4), "b_win": round(1 - w, 4),
         "favorite": "a" if w >= .5 else "b",
         "how": {s: {m: round(p[f"{s}_{m}"], 4) for m in model.METHODS} for s in "ab"},
+        "goes_to_decision": round(p["distance"], 4),
         "reasons": [{"area": g, "points": round(abs(v), 1), "toward": "a" if v > 0 else "b"}
                     for g, v in sorted(points.items(), key=lambda x: -abs(x[1])) if abs(v) >= .05],
         "notes": notes, "red": red, "rounds": rounds, "weight_class": CLASSES.get(limit), "womens": womens,
@@ -487,7 +489,11 @@ def schedule(app, hours: float) -> threading.Event:
     stop = threading.Event()
 
     def loop():
-        while not stop.wait(hours * 3600):
+        p = APP_DIR / "cards.json"  # rewritten by every update, so a restart does not start the wait over
+        age = time.time() - p.stat().st_mtime if p.exists() else float("inf")
+        wait = max(60, hours * 3600 - age)
+        while not stop.wait(wait):
             start_update(app)
+            wait = hours * 3600
     threading.Thread(target=loop, daemon=True).start()
     return stop
