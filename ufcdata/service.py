@@ -45,6 +45,8 @@ class Live:
                 self.womens.setdefault(f[f"{s}_id"], f["womens"])
                 if f["limit"]:
                     self.limit.setdefault(f[f"{s}_id"], float(f["limit"]))
+        known = st.espn["athletes"].dropna(subset="fighter_id") if st.espn else None
+        self.was = {f: "e" + e for e, f in zip(known.espn_id, known.fighter_id)} if known is not None else {}  # their id before a first UFC fight
         self.index = []
         for i in self.womens:
             name, nick = st.bios[i]["name"], st.bios[i].get("nickname")
@@ -208,19 +210,19 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
         "reasons": [{"area": g, "points": round(abs(v), 1), "toward": "a" if v > 0 else "b"}
                     for g, v in sorted(points.items(), key=lambda x: -abs(x[1])) if abs(v) >= .05],
         "notes": notes, "red": red, "rounds": rounds, "weight_class": CLASSES.get(limit), "womens": womens,
-        "date": _day(when), "event": card and card["event"], "model": L.model_id}
+        "date": _day(when), "event": None, "model": L.model_id}
     cid = q.cid
     if not cid and (c := L.by_pair.get(frozenset((a, b)))) and _ahead(L.by_cid[c][0]):
         cid, card = c, L.by_cid[c][0]  # asked by name, but it is a real booking
+    reply["event"] = card and card["event"]
     row = {"app": q.app, "cid": cid, "starts": card and card["start"], "a_id": a, "b_id": b, "a": names["a"], "b": names["b"],
            "fight_date": card["date"] if card else _day(q.date), "event": card and card["event"], "a_win": reply["a_win"],
-           "options": json.dumps({"red": red, "rounds": rounds, "limit": limit, "date": _day(q.date)}, sort_keys=True), "answer": json.dumps(reply),
-           "model_id": L.model_id}
+           "options": json.dumps({"red": red, "rounds": rounds, "limit": limit, "date": _day(q.date)}, sort_keys=True), "model_id": L.model_id}
     if card and (o := L.by_cid[cid][1].get("odds")):
         same = L.by_cid[cid][1]["a_id"] == a
         row |= {"market": o["p"] if same else round(1 - o["p"], 4), "a_odds": o["a" if same else "b"], "b_odds": o["b" if same else "a"]}
         reply["odds"] = {"a_win": row["market"], "a": row["a_odds"], "b": row["b_odds"], "book": o["book"]}
-    return reply, row
+    return reply, row | {"answer": json.dumps(reply)}
 
 
 @router.get("/health", tags=["Status"])
@@ -260,7 +262,7 @@ def profile(request: Request, fighter: str):
     born = pd.Timestamp(bio["dob"]) if bio.get("dob") is not None and pd.notna(bio.get("dob")) else None
     with db.connect() as c:
         saved = [dict(r) for r in c.execute("SELECT day, rating, archetype, fit FROM ratings WHERE fighter_id = ? ORDER BY day", (i,))]
-        asked = [_row(r) for r in c.execute(f"{SELECT} WHERE a_id = ? OR b_id = ? ORDER BY made_at DESC LIMIT 20", (i, i))]
+        asked = [_row(r) for r in c.execute(f"{SELECT} WHERE a_id IN (?, ?) OR b_id IN (?, ?) ORDER BY made_at DESC LIMIT 20", (i, L.was.get(i)) * 2)]
     return _fighter(L, i) | {
         "nickname": text("nickname"), "stance": text("stance"), "born": _day(born), "height_in": num(bio.get("height_in")),
         "reach_in": num(bio.get("reach_in")), "weight_class": CLASSES.get(L.limit.get(i)), "womens": L.womens[i],

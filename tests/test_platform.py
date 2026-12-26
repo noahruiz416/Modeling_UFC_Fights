@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ufcdata import db, ledger, service, store
+from ufcdata import db, export, ledger, service, store
 from ufcdata.api import app
 
 SOON = pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=5)
@@ -302,3 +302,26 @@ def test_many_can_open_a_new_database_at_once(tmp_path, monkeypatch):
         monkeypatch.setenv("UFC_DB", str(tmp_path / f"{k}.db"))
         with ThreadPoolExecutor(12) as ex:
             assert list(ex.map(count, range(12))) == [0] * 12
+
+
+def test_the_saved_answer_is_the_whole_answer(client):
+    r = ask(client).json()
+    kept = client.get(f"/v1/predictions/{r['id']}").json()["answer"]
+    assert r["event"] == "UFC 999" and kept == {k: v for k, v in r.items() if k not in ("id", "new")}
+
+
+def test_fighter_page_shows_predictions_from_before_their_debut(client):
+    saved("2024-05-01T15:00:00+00:00", a="e55", b="bo")
+    athletes = pd.DataFrame({"espn_id": ["55", "56"], "fighter_id": ["al", None]})
+    app.state.store.espn = {"athletes": athletes}
+    app.state.live = service.Live(app.state.store)
+    assert len(client.get("/v1/fighters/al").json()["predictions"]) == 1
+
+
+def test_an_interrupted_write_keeps_the_old_app_file(tmp_path):
+    export._lines(tmp_path / "cards.json", [1])
+    with pytest.raises(ValueError):
+        export._lines(tmp_path / "cards.json", [float("nan")])
+    with pytest.raises(UnicodeEncodeError):
+        export._lines(tmp_path / "cards.json", ["x" * 100000, "\ud800"])
+    assert json.loads((tmp_path / "cards.json").read_text()) == [1]

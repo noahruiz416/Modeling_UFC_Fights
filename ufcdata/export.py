@@ -1,5 +1,6 @@
 """Write the data files the web app loads (app/*.json)."""
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +31,9 @@ def _day(d):
 def _lines(path: Path, rows: list) -> None:
     body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
                       for r in rows)
-    path.write_text(f"[\n{body}\n]\n", encoding="utf-8")
+    tmp = path.with_suffix(".tmp")  # a half-written file would stop the server from starting
+    tmp.write_text(f"[\n{body}\n]\n", encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def fighter(fid: str, name: str, st, last, womens: bool, limit) -> dict:
