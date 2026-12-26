@@ -4,11 +4,11 @@ Noah · Dec 26, 2026
 
 ## Abstract
 
-We forecast the winner of Ultimate Fighting Championship (UFC) bouts using information available before the fight. The model is a regularised logistic regression. Its inputs adjust each fighter’s record for the quality of the opponents faced, both inside the UFC and across other promotions.
+We forecast the winner of Ultimate Fighting Championship (UFC) bouts using information available before the fight. The model is a regularized logistic regression. Its inputs adjust each fighter’s record for the quality of the opponents faced, both inside the UFC and across other promotions.
 
 Design choices were made on 2,868 fights from 2017 to 2022 and evaluated on 2,069 fights from 2023 to 2026. On the later fights, log loss fell from 0.6339 for our previous model to 0.6177, a gain of 0.0162 (95% interval 0.0078 to 0.0245). Accuracy rose from 64.7% to 66.3%, but the interval for that change includes zero.
 
-The largest single improvement came from a rating fitted to results from all promotions. A Markov chain simulator, tuned gradient boosting, style-matchup terms and situational variables added little or nothing. Bookmaker odds remained better than the model: 0.5917 against 0.6132 on the 1,788 fights with prices. We find no reliable evidence of a profitable betting rule.
+The largest single improvement came from a rating fitted to results from all promotions. A Markov chain simulator, tuned gradient boosting, style-matchup terms and situational variables added little or nothing. Bookmaker odds remained better than the model: 0.5917 against 0.6132 on the 1,788 fights with prices. We find no reliable evidence of a profitable betting rule. Because the model is additive, each forecast splits exactly into feature contributions. Age, striking and the all-promotion record matter most.
 
 ## 1 Introduction
 
@@ -23,6 +23,28 @@ We ask three questions:
 3. Do more complex models, such as a fight simulator or boosted trees, beat a linear model given the same information?
 
 The answers are yes, yes and no. We report the failed experiments beside the successful ones, because the final model was picked from several hundred candidate configurations and its results should be read with that in mind.
+
+### 1.1 The three model versions
+
+This project has produced three models. Each one is named by its version number throughout the paper.
+
+| Version | What it is | What makes it different |
+| --- | --- | --- |
+| Version 1 (V.1) | The original project’s model. It uses CatBoost, a method that combines many small decision trees. | Eight inputs, including the fighters’ names. It was tested on a random split of past fights, so it was partly graded on fights from the same period it learned from. |
+| Version 2 (V.2) | A logistic regression, which adds up weighted inputs and converts the total to a probability. | Fighter names are removed. It uses 29 inputs built only from earlier UFC fights: record, striking, grappling, age, size and time off. It is tested only on later fights. |
+| Version 3 (V.3) | The same kind of logistic regression as Version 2. | It adds 34 inputs, for 63 in total. The new ones adjust for opponent strength, include fights outside the UFC, and record which fighter has the red corner. |
+
+This paper compares Version 3 with Version 2. Version 1 is described for context only.
+
+### 1.2 Terms used throughout
+
+- **Log loss** scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693.
+- **Held-out fights** are the 2023 to 2026 fights, which were not used to choose between models.
+- **Elo-style rating** is a single strength number that rises after a win and falls after a loss, by more when the result is a surprise.
+- **Bradley-Terry rating** is similar, but all fighters’ strengths are estimated together from everyone’s results.
+- **XGBoost** is a widely used method that builds many small decision trees, each correcting the errors of the ones before it.
+- **Markov chain** here means a simulator that moves a fight between positions, such as standing or being controlled, one short step at a time.
+- **Standard error (SE)** measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
 
 ## 2 Related work
 
@@ -44,7 +66,7 @@ The data combine UFC bout statistics, results from other promotions, and betting
 | ESPN | Bouts outside regular UFC cards | 57,262 bouts | Pre-UFC records, all-promotion rating |
 | ESPN odds, with gaps filled from a public dataset | Win prices from 2020 | 1,788 of the 2,069 held-out fights | Benchmark only |
 
-Of the UFC fights, 8,890 have a winner. The win model trains on those from 2005 onwards, of which there are 8,452. Draws and no contests are excluded as targets.
+Of the UFC fights, 8,890 have a winner. The win model trains on those from 2005 onward, of which there are 8,452. Draws and no contests are excluded as targets.
 
 **Timing.** Every feature is computed from fights that took place before the one being predicted. ESPN’s displayed win-loss records reflect the present day, so we rebuilt each record from dated bouts instead.
 
@@ -56,13 +78,13 @@ Of the UFC fights, 8,890 have a winner. The win model trains on those from 2005 
 
 ### 4.1 Win model
 
-Let x(a) and x(b) be the pre-fight features of fighters a and b, and let c hold three corner terms signed towards a. The model is
+Let x(a) and x(b) be the pre-fight features of fighters a and b, and let c hold three corner terms signed toward a. The model is
 
 ```math
 P(a \text{ beats } b) = \sigma\!\left( \beta^{\top}\left(x_a - x_b\right) + \gamma^{\top} c \right), \qquad \sigma(z) = \frac{1}{1 + e^{-z}}
 ```
 
-There is no intercept, so swapping the fighters turns p into exactly 1 − p. Coefficients minimise L2-penalised log loss (C = 0.01) on standardised inputs. A fight t years old has weight 0.5^(t/8). A feature missing for either fighter contributes zero.
+There is no intercept, so swapping the fighters turns p into exactly 1 − p. Coefficients minimize L2-penalized log loss (C = 0.01) on standardized inputs. A fight t years old has weight 0.5^(t/8). A feature missing for either fighter contributes zero.
 
 The previous model, V.2, has the same form, with C = 0.005 and 29 features covering record, Elo-style ratings, striking, grappling, age, size and layoffs. The new model, V.3, adds 34 features for a total of 63. They fall into the five groups below.
 
@@ -84,23 +106,57 @@ Following Holmes et al., we model eight event types as multiplicative rates: sta
 \mathbb{E}[N_{ij}] = T_{ij}\, \mu_{c}\, A_i\, D_j
 ```
 
-T is the time in which the event could occur, μ is the weight-class mean, A is the attacker’s multiplier and D is the opponent’s rate of conceding. A and D are shrunk towards 1 with gamma priors. Prior strengths and half-lives were chosen by one-step-ahead likelihood on 2008 to 2016. Each feature is the difference between fighters in log A − log D.
+T is the time in which the event could occur, μ is the weight-class mean, A is the attacker’s multiplier and D is the opponent’s rate of conceding. A and D are shrunk toward 1 with gamma priors. Prior strengths and half-lives were chosen by one-step-ahead likelihood on 2008 to 2016. Each feature is the difference between fighters in log A − log D.
 
 ### 4.4 All-promotion rating and pre-UFC record
 
-A Bradley-Terry model over all recorded promotions gives each fighter a career rating, with a six-year half-life and a separate offset for UFC fighters. A second feature averages the strength of the fighter’s non-UFC opponents. Seven further features summarise the record brought into the UFC, and four of them fade as 1/(1 + n/3) after n UFC fights.
+A Bradley-Terry model over all recorded promotions gives each fighter a career rating, with a six-year half-life and a separate offset for UFC fighters. A second feature averages the strength of the fighter’s non-UFC opponents. Seven further features summarize the record brought into the UFC, and four of them fade as 1/(1 + n/3) after n UFC fights.
 
 ### 4.5 Corner
 
-The red corner usually goes to the higher-ranked fighter, so it carries some of the matchmaker’s judgement. We include the corner and its interactions with debuts and with the top two bouts on a card. Before March 21, 2010 the source lists winners first, so the corner is set to zero for those fights.
+The red corner usually goes to the higher-ranked fighter, so it carries some of the matchmaker’s judgment. We include the corner and its interactions with debuts and with the top two bouts on a card. Before March 21, 2010 the source lists winners first, so the corner is set to zero for those fights.
 
-### 4.6 Alternatives tested
+### 4.6 The feature vector
+
+Each fighter is described by 60 numbers known before the fight. The model input for a fight is the 60 differences plus the three corner terms:
+
+```math
+z = \left( x_{a,1} - x_{b,1},\; \ldots,\; x_{a,60} - x_{b,60},\; c_1,\; c_2,\; c_3 \right) \in \mathbb{R}^{63}
+```
+
+The 63 entries fall into eight groups. Appendix A defines every entry and gives its fitted coefficient.
+
+| Group | Entries | From V.2 | New in V.3 |
+| --- | --- | --- | --- |
+| Record and rating | 10 | 8: Elo-style rating, opponents’ rating, form, win rate, experience, streak, losses, title fights | 2 Bradley-Terry ratings |
+| Striking | 17 | 7: strike margin, volume, accuracy, defense, knockdowns | 6 opponent-adjusted rates, 4 skill gaps |
+| Grappling | 15 | 5: control margin, takedowns, takedown defense, submission attempts | 6 opponent-adjusted rates, 4 skill gaps |
+| Age | 2 | 2: age, years past 33 | None |
+| Size and stance | 3 | 3: reach, height, southpaw | None |
+| Chin and layoff | 4 | 4: knockdowns taken, knockout losses, recent knockout loss, long layoff | None |
+| All-promotion record | 9 | None | 2 career ratings, 7 pre-UFC record terms |
+| Red corner | 3 | None | Corner, corner in debuts, corner in top two bouts |
+
+Three transformations are applied before differencing. Rates are shrunk toward the league average, so one good debut does not read as an elite career. Counts enter as log(1 + n) where returns diminish. A value unknown for one fighter is blanked for both, because profiles are completed more often for fighters who go on to win.
+
+As an example, these are six of the 63 entries for Ilia Topuria against Charles Oliveira on June 28, 2025:
+
+| Entry | Topuria | Oliveira | Difference |
+| --- | --- | --- | --- |
+| Age, years | 28.4 | 35.7 | −7.3 |
+| All-promotion rating | 4.63 | 3.69 | 0.94 |
+| Bradley-Terry rating, five-year half-life | 1.49 | 1.07 | 0.42 |
+| Significant strike defense, shrunk | 0.639 | 0.495 | 0.144 |
+| Submission-attempt skill gap | 0.70 | 1.37 | −0.67 |
+| Win streak | 8 | 1 | 7 |
+
+### 4.7 Alternatives tested
 
 - **Markov chain.** Fighters move between standing, control by a and control by b, with knockout and submission as absorbing states. Steps last ten seconds, and judges’ scoring weights are fitted to earlier years.
 - **XGBoost.** Trees are trained on the same inputs as V.3, and predictions are averaged over both fighter orderings.
 - **Others.** We tested Bayesian skill models, style-matchup interactions, and situational variables such as short notice, altitude, travel and layoffs.
 
-### 4.7 Evaluation
+### 4.8 Evaluation
 
 For each test year, the model is refitted on fights before January 1 of that year. Features continue to update through the year. Choices between models used 2017 to 2022 only, and results for 2023 to 2026 are reported separately.
 
@@ -134,9 +190,6 @@ V.3 had the lowest log loss in both periods.
 
 *Figure 1. Gain over V.2 by model. 2,069 held-out fights and 2,868 selection fights.*
 
-Reduction in log loss relative to V.2. Right is better.\
-2023 to 2026, with 95% interval · 2017 to 2022, used for selection
-
 The held-out gain is about 70% of the gain in the selection period, which is the shrinkage one expects after choosing among many candidates. It was positive in each of the four held-out years, between 0.010 and 0.022.
 
 Accuracy improved by 1.6 percentage points, with an interval of −0.1 to 3.4. The evidence for better probabilities is therefore stronger than the evidence for more correct picks.
@@ -165,13 +218,9 @@ Values after ± are standard errors. The Markov chain’s value lay in its skill
 
 ### 5.4 Calibration
 
-![Stated win probabilities track how often the favourite won](figures/paper_calibration.png)
+![Stated win probabilities track how often the favorite won](figures/paper_calibration.png)
 
 *Figure 2. Calibration of V.3 on 2,069 held-out fights, in six groups by predicted probability.*
-
-Fights won by the model favourite (%), 2023 to 2026. Bars show 95% ranges.\
-Mean predicted probability (%)\
-Perfect calibration
 
 Predicted and observed rates agree within sampling error in all six groups. The calibration slope is 1.06, where 1 is ideal, so the forecasts are if anything slightly cautious.
 
@@ -193,9 +242,69 @@ We then asked whether V.3 adds anything to the odds. In a pooled logistic regres
 
 Flat $10 paper bets on the side V.3 rated above the market lost 7.4% when placed on all 1,788 fights. Requiring a gap of 3 points returned −4.6% on 1,406 bets, and 5 points returned −0.5% on 1,160. Thresholds of 10 and 15 points returned +3.3% and +5.0% on 666 and 365 bets. Only the loss on all fights is distinguishable from chance.
 
-## 6 Robustness
+## 6 Interpreting the model
 
-We looked for ways the gain could be an artefact of leakage, chance or an unrepresentative period.
+### 6.1 Every forecast is a sum
+
+The log-odds are linear in the inputs, so a forecast splits exactly into one term per feature:
+
+```math
+\log \frac{p}{1-p} = \sum_{j=1}^{63} \phi_j, \qquad \phi_j = \beta_j z_j
+```
+
+Because there is no intercept, the reference point is an even fight. A term is positive when it favors fighter a and negative when it favors b. No approximation or background sample is needed, unlike explanation methods applied to boosted trees or neural networks.
+
+### 6.2 Coefficients
+
+Coefficients are reported per standard deviation of the difference, which makes them comparable across units.
+
+![Career rating, age and striking skill carry the largest coefficients](figures/paper_coefficients.png)
+
+*Figure 3. The 15 largest coefficients in V.3, fitted on 8,452 fights through December 12, 2026. Intervals from 300 event-date bootstrap refits.*
+
+Some are easier to read in natural units, holding everything else equal:
+
+- **Age.** Each extra year costs 0.048 in log-odds, and 0.088 after age 33. In an otherwise even fight, being five years older lowers the win probability from 50% to 44% when both fighters are under 33.
+- **Corner.** The red corner is worth 0.187, or a 54.6% chance in an otherwise even fight. This reflects who is assigned the corner, not an effect of the corner itself.
+- **All-promotion rating.** One full point adds 0.36, or a 58.9% chance in an otherwise even fight.
+
+### 6.3 Which groups matter
+
+Single coefficients can mislead when inputs overlap, so we also measure whole groups on held-out fights. The first measure is the average size of a group’s contribution. The second is the rise in log loss when its contributions are shuffled between fights. The third is the rise when the model is refitted without the group.
+
+| Group | Mean absolute contribution | Loss when shuffled | Loss when refitted without it (SE) |
+| --- | --- | --- | --- |
+| Age | 0.253 | 0.0323 | 0.0114 (0.0026) |
+| Striking | 0.262 | 0.0266 | 0.0091 (0.0026) |
+| All-promotion record | 0.216 | 0.0181 | 0.0063 (0.0023) |
+| Grappling | 0.209 | 0.0146 | 0.0026 (0.0018) |
+| Red corner | 0.216 | 0.0063 | 0.0017 (0.0020) |
+| Record and rating | 0.092 | 0.0031 | 0.0013 (0.0010) |
+| Chin and layoff | 0.069 | 0.0013 | 0.0005 (0.0009) |
+| Size and stance | 0.070 | 0.0023 | 0.0004 (0.0009) |
+
+Age, striking and the all-promotion record are the groups the model cannot replace. Grappling moves many forecasts, but much of its information is recoverable from the other groups. The last three groups could be removed with little measurable cost.
+
+### 6.4 A worked example
+
+V.3 gave Ilia Topuria a 77% chance against Charles Oliveira.
+
+![Youth, striking and career record made Topuria the favorite](figures/paper_example.png)
+
+*Figure 4. One held-out forecast split by feature group. The model was fitted on fights before 2025. Topuria won.*
+
+The same reading applies when the model is wrong. In June 2026 it gave Topuria 85% against Justin Gaethje, mostly on age (+0.56), striking (+0.37) and grappling (+0.37), and Gaethje won.
+
+### 6.5 Limits of this reading
+
+- **Inputs overlap.** The two Bradley-Terry ratings correlate at 0.94, and raw and adjusted takedown rates also at 0.94. The 63 inputs carry roughly 27 independent dimensions, measured by the entropy of their correlation spectrum.
+- **Signs can flip.** UFC win rate has a coefficient of −0.13, yet used alone it is strongly positive (+0.34). The ratings already credit the wins, so the remainder plausibly corrects for records built against weaker opponents. Sixteen of the 63 coefficients differ in sign from the same input used alone.
+- **Many are uncertain.** The 95% interval excludes zero for 27 of the 63. Penalized estimates are also biased toward zero.
+- **Coefficients are not causes.** They describe what predicts winning, given everything else in the vector.
+
+## 7 Robustness
+
+We looked for ways the gain could be an artifact of leakage, chance or an unrepresentative period.
 
 | Check | Result |
 | --- | --- |
@@ -210,11 +319,13 @@ The 2012 to 2016 result is supporting evidence only, because skill-rating settin
 
 The gain also holds for inexperienced fighters. In held-out fights with a UFC debutant, accuracy rose from 60.1% to 63.1% (406 fights). In the rest it rose from 65.8% to 67.1% (1,663 fights).
 
-## 7 Discussion and limitations
+## 8 Discussion and limitations
 
 Better inputs mattered more than a more flexible model. Every feature set that accounted for opponent quality helped, while changing the model class did not. The all-promotion rating helped most, plausibly because UFC records alone are short and outside results fill the gap.
 
-The odds remain ahead. They can reflect injuries, training-camp news, weigh-ins and other bettors’ judgement, none of which our data contain. We did not test which of these explains the gap.
+The odds remain ahead. They can reflect injuries, training-camp news, weigh-ins and other bettors’ judgment, none of which our data contain. We did not test which of these explains the gap.
+
+A [second paper](Paper_Styles.md) tests whether fighting styles or neural networks can improve on Version 3. They did not.
 
 Several limits apply:
 
@@ -227,13 +338,13 @@ Several limits apply:
 
 A prospective test avoids the first two problems. Predictions for upcoming fights are now logged before each event, beginning with the card on January 16, 2027.
 
-## 8 Conclusion
+## 9 Conclusion
 
 Adjusting for opponent strength and including results from outside the UFC improved pre-fight probabilities on 2,069 later fights. A linear model was enough to use that information, and neither boosted trees nor a fight simulator improved on it. Bookmaker odds are still more accurate, and the evidence that the model adds to them is suggestive but not conclusive. The logged predictions will show whether the gain survives on fights that had not happened when the model was fixed.
 
 ## Reproducibility
 
-Code, tests, the ESPN extracts and the prediction log are in the [modeling\_ufc\_fights repository](https://github.com/noahruiz416/modeling_ufc_fights/tree/claude/ufc-model-redux), on the branch `claude/ufc-model-redux`. The repository reproduces V.2, V.3 and the comparisons in section 5.1. The exploratory trials in section 5.3 and the checks in section 6 were run in a separate workspace and are not included.
+Code, tests, the ESPN extracts and the prediction log are in the [modeling\_ufc\_fights repository](https://github.com/noahruiz416/modeling_ufc_fights/tree/claude/ufc-model-redux), on the branch `claude/ufc-model-redux`. The repository reproduces V.2, V.3 and the comparisons in section 5.1. The exploratory trials in section 5.3 and the checks in sections 6 and 7 were run in a separate workspace and are not included.
 
 The experiments were run and this paper was drafted with Claude, an AI system.
 
@@ -246,3 +357,73 @@ The experiments were run and this paper was drafted with Claude, an AI system.
 5. Király, F. J. and Qian, Z. (2017). [Modelling competitive sports: Bradley-Terry-Élő models for supervised and on-line learning of paired competition outcomes](https://arxiv.org/abs/1701.08055). arXiv:1701.08055.
 6. Lam, C. (2025). [Data drift analysis in mixed martial arts outcome prediction](https://biblos.hec.ca/biblio/memoires/lam_cedric_m2025.pdf). Master’s thesis, HEC Montréal.
 7. Yin, J. (2024). Data-driven MMA outcome prediction enhanced by fighter styles: A machine learning approach. *2024 4th International Conference on Machine Learning and Intelligent Systems Engineering (MLISE)*.
+
+## Appendix A: Feature definitions and coefficients
+
+All entries are a minus b except the corner terms. β is the change in log-odds per standard deviation, from the model fitted on 8,452 fights through December 12, 2026. An asterisk marks a 95% interval that excludes zero. “Shrunk” means pulled toward the league average. “Adjusted” refers to section 4.2 and “skill gap” to section 4.3.
+
+| Name | Group | Definition | β |
+| --- | --- | --- | --- |
+| rating | Record and rating | Elo-style rating with larger early and finish updates | −0.049 |
+| opp\_rating | Record and rating | Mean rating of past UFC opponents, shrunk | 0.082\* |
+| form | Record and rating | Recent results weighted by how surprising they were | −0.045 |
+| win\_pct\_s | Record and rating | UFC win rate, shrunk to 50% | −0.130\* |
+| log\_fights | Record and rating | log(1 + UFC fights) | −0.013 |
+| streak | Record and rating | Current streak, negative when losing | 0.033 |
+| ufc\_losses | Record and rating | UFC losses | −0.012 |
+| title\_fights | Record and rating | UFC title fights | −0.027 |
+| pm\_bt | Record and rating | Bradley-Terry rating, five-year half-life | 0.101\* |
+| pm\_bt\_fast | Record and rating | Bradley-Terry rating, two-year half-life | 0.096\* |
+| adj\_strike | Striking | Recent strike margin beyond what opponents usually allow | 0.008 |
+| strike\_margin | Striking | Significant strikes landed minus absorbed per minute, shrunk | −0.076\* |
+| sig\_rate\_s | Striking | Significant strikes landed per minute, shrunk | −0.052\* |
+| sig\_absorbed\_s | Striking | Significant strikes absorbed per minute, shrunk | 0.026 |
+| sig\_acc\_s | Striking | Significant strike accuracy, shrunk | 0.070\* |
+| sig\_def\_s | Striking | Significant strike defense, shrunk | 0.069\* |
+| kd\_rate\_s | Striking | Knockdowns per 15 minutes, shrunk | 0.002 |
+| pm\_sig\_off | Striking | Significant strikes per minute, adjusted, offence | 0.017 |
+| pm\_sig\_def | Striking | Significant strikes per minute, adjusted, defense | 0.080\* |
+| pm\_kd\_off | Striking | Knockdown rate, adjusted, offence | 0.010 |
+| pm\_kd\_def | Striking | Knockdown rate, adjusted, defense | −0.007 |
+| pm\_head\_off | Striking | Head strikes per minute, adjusted, offence | 0.079\* |
+| pm\_head\_def | Striking | Head strikes per minute, adjusted, defense | 0.080\* |
+| sk\_ss | Striking | Standing strikes, skill gap | 0.211\* |
+| sk\_sg | Striking | Ground strikes, skill gap | 0.065\* |
+| sk\_dmg | Striking | Knockdowns, skill gap | 0.000 |
+| sk\_ko | Striking | Knockout wins, skill gap | 0.037 |
+| adj\_grapple | Grappling | Recent control margin beyond what opponents usually allow | 0.077\* |
+| ctrl\_margin | Grappling | Share of time in control minus share controlled, shrunk | −0.025 |
+| td\_rate\_s | Grappling | Takedowns per 15 minutes, shrunk | 0.070\* |
+| td\_def\_s | Grappling | Takedown defense, shrunk | 0.052 |
+| sub\_att\_per\_15 | Grappling | Submission attempts per 15 minutes | −0.034 |
+| pm\_td\_off | Grappling | Takedown rate, adjusted, offence | 0.029 |
+| pm\_td\_def | Grappling | Takedown rate, adjusted, defense | −0.038 |
+| pm\_ctrl\_off | Grappling | Control share, adjusted, offence | 0.001 |
+| pm\_ctrl\_def | Grappling | Control share, adjusted, defense | 0.095\* |
+| pm\_subs\_off | Grappling | Submission attempts, adjusted, offence | −0.004 |
+| pm\_subs\_def | Grappling | Submission attempts, adjusted, defense | −0.027 |
+| sk\_td | Grappling | Takedowns and reversals, skill gap | 0.028 |
+| sk\_ct | Grappling | Control time, skill gap | 0.010 |
+| sk\_sub | Grappling | Submission attempts, skill gap | 0.107\* |
+| sk\_sw | Grappling | Submission wins, skill gap | 0.033 |
+| age | Age | Age in years | −0.250\* |
+| over\_33 | Age | Years past 33, zero if younger | −0.091\* |
+| reach\_in | Size and stance | Reach in inches | 0.047 |
+| height\_in | Size and stance | Height in inches | 0.052\* |
+| southpaw | Size and stance | 1 if southpaw | 0.032 |
+| kd\_against\_s | Chin and layoff | Knockdowns suffered per 15 minutes, shrunk | −0.053 |
+| ko\_losses | Chin and layoff | UFC losses by knockout | 0.003 |
+| recent\_ko\_loss | Chin and layoff | 1 if knocked out in the last 400 days | −0.009 |
+| long\_layoff | Chin and layoff | 1 if more than 420 days since the last UFC fight | −0.072\* |
+| abt | All-promotion record | Bradley-Terry rating over all promotions | 0.258\* |
+| abtopp | All-promotion record | Mean strength of non-UFC opponents, shrunk | 0.095\* |
+| prepct | All-promotion record | Pre-UFC win rate, shrunk | 0.063 |
+| prepct\_z | All-promotion record | Same, fading with UFC experience | 0.018 |
+| prew | All-promotion record | log(1 + pre-UFC wins) | −0.008 |
+| prew\_z | All-promotion record | Same, fading with UFC experience | 0.088\* |
+| prel\_z | All-promotion record | log(1 + pre-UFC losses), fading | −0.028 |
+| major\_z | All-promotion record | log(1 + bouts in 15 larger promotions), fading | 0.063\* |
+| totfights | All-promotion record | log(1 + all professional bouts found) | 0.043\* |
+| red | Red corner | +1 if a has the red corner, −1 if b, 0 if unknown | 0.177\* |
+| red\_debut | Red corner | red, only when either fighter is a UFC debutant | 0.029 |
+| red\_main | Red corner | red, only in the top two bouts of a card | 0.000 |

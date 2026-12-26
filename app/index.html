@@ -103,7 +103,7 @@ a{color:inherit}
     <form class="mine" id="mine" hidden></form>
     <div class="cols">
       <div><div><h3>How it could end</h3><p class="note">Chance of each result. All six add up to 100%.</p><div id="how"></div></div>
-      <div><h3>Why the model leans that way</h3><p class="note">Roughly how many points each area moves the win chance, and towards whom.</p><div id="why"></div></div></div>
+      <div><h3>Why the model leans that way</h3><p class="note">Roughly how many points each area moves the win chance, and toward whom.</p><div id="why"></div></div></div>
       <div><h3>Tale of the tape</h3><p class="note">UFC fights only.</p><table class="tape"><tbody id="tape"></tbody></table></div>
     </div>
   </div>
@@ -119,7 +119,7 @@ a{color:inherit}
   <div><h2>My picks</h2><p class="note" id="where"></p><div class="figs" id="mefigs"></div><div id="melist"></div></div>
 </div></div>
 <div class="view" id="scores" hidden><div class="wrap stack">
-  <div><h2>Scoreboard</h2><p id="livenote"></p><div class="scroll"><table class="grid" id="livetab"></table></div></div>
+  <div><h2>Scoreboard</h2><p id="livenote"></p><p class="note"><b>V.2</b> is the previous model. It uses 29 inputs built only from earlier UFC fights. <b>V.3</b> is the current one. It adds 34 more that adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner.</p><div class="scroll"><table class="grid" id="livetab"></table></div></div>
   <div><h3>Against the betting odds</h3><p class="note" id="oddsnote"></p><div class="scroll"><table class="grid" id="oddstab"></table></div></div>
   <div><h3>Against other apps</h3><p class="note" id="appnote"></p><div class="scroll"><table class="grid" id="apptab"></table></div></div>
   <div><h3>What if you had bet on it?</h3><p class="note">Paper bets on past fights, $10 each, at the odds saved for that fight. It bets whenever the model gives a fighter a better chance than the odds do, by at least this much:</p>
@@ -132,7 +132,7 @@ a{color:inherit}
   </div>
 </div></div>
 <div class="view" id="experiments" hidden><div class="wrap stack">
-  <div><h2>Experiments</h2><p>Each version predicts every year using only the years before it. I picked between them on 2017 to 2022, then checked the winner on 2023 and later.</p></div>
+  <div><h2>Experiments</h2><p>Each version predicts every year using only the years before it. I picked between them on 2017 to 2022, then checked the winner on 2023 and later.</p><p class="note"><b>V.2</b> is the previous model. It uses 29 inputs built only from earlier UFC fights. <b>V.3</b> is the current one. It adds 34 more that adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner.</p></div>
   <div><h3>How much each idea helped</h3><p class="note" id="ideanote"></p><div id="ideas"></div></div>
   <div><h3>All the numbers</h3><p class="note">Log loss punishes confident wrong picks. Lower is better, and a coin flip scores 0.693.</p><div class="scroll"><table class="grid" id="exptab"></table></div></div>
   <div><h3>Tried and dropped</h3><p class="note">Tested on 2017 to 2022. These aren't re-run with new fights.</p><div class="scroll"><table class="grid" id="dropped"></table></div></div>
@@ -308,7 +308,7 @@ function drawBank(){
   for(let Y=new Date(x0*DAY).getUTCFullYear();Y<=new Date(x1*DAY).getUTCFullYear();Y++){const d=Math.max(toDay(Y+'-01-01'),x0);if(d<=x1)g+=`<text x="${x(d)}" y="${H-6}">${Y}</text>`}
   v.innerHTML=g+`<path d="M${x(x0)} ${y(0)}${pts.map((p,i)=>`${i&&p[0]-pts[i-1][0]>45?'M':'L'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('')}" fill="none" stroke="var(--red)" stroke-width="2"/>`;
 }
-const DROPPED=[['Tuning XGBoost','72 settings. It scored 0.6388 against 0.6368 for logistic regression on similar inputs. Averaging the two gained about 0.001, not enough to run two models.'],['Markov chain fight simulator','Steps through a fight 10 seconds at a time. On its own it picked 59.3%. The skill gaps built for it were useful, so V.3 kept those.'],['Style matchups','About 80 versions of southpaw against orthodox, wrestler against striker and so on. Gain too small to tell from luck.'],['Short notice, altitude, time zones, Apex, home country','About 95 sets of inputs. No reliable gain.'],['Grading wins by how one-sided they were','Slightly worse than plain wins and losses.'],['Averaging the model with the betting odds','Barely better than the odds alone.']];
+const DROPPED=[['XGBoost','A tool that builds many small decision trees. I tried 72 settings. The best scored 0.6388 against 0.6368 for logistic regression on similar inputs. Averaging the two gained about 0.001, not enough to run two models.'],['Fighting styles','The data sort fighters into distance strikers, clinch fighters and wrestlers. The groups make sense, but knowing them did not improve the picks, on 2017 to 2022 or on later fights.'],['Neural networks','Models that can learn curves and combinations. The best ones ended up acting almost exactly like V.3 and did no better on 2023 and later.'],['Markov chain fight simulator','Steps through a fight 10 seconds at a time. On its own it picked 59.3%. The skill gaps built for it were useful, so V.3 kept those.'],['Style matchups','About 80 versions of southpaw against orthodox, wrestler against striker and so on. Gain too small to tell from luck.'],['Short notice, altitude, time zones, Apex, home country','About 95 sets of inputs. No reliable gain.'],['Grading wins by how one-sided they were','Slightly worse than plain wins and losses.'],['Averaging the model with the betting odds','Barely better than the odds alone.']];
 function drawExp(){
   const e=X.filter(r=>r.gain!==null&&r.name!=='V.2').sort((a,b)=>b.gain-a.gain),mx=e[0].gain;
   $('ideanote').textContent=`Drop in log loss compared with V.2 on ${X[0].choose_n.toLocaleString('en-US')} fights from 2017 to 2022. Longer is better.`;
