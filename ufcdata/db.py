@@ -49,7 +49,10 @@ def connect():
     c.row_factory = sqlite3.Row
     try:
         c.execute("PRAGMA foreign_keys = ON")
-        c.execute("PRAGMA journal_mode = WAL")
+        try:
+            c.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError:  # someone else is creating the file and will set it
+            pass
         c.execute("BEGIN IMMEDIATE")
         if c.execute("PRAGMA user_version").fetchone()[0] == 0:
             for statement in SCHEMA.split(";\n"):

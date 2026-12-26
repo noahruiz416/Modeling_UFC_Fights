@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import pytest
@@ -291,3 +292,13 @@ def test_refresh_waits_for_an_update(client, monkeypatch):
     with service._updating:
         assert client.post("/refresh").status_code == 409
         assert client.post("/v1/update").status_code == 409
+
+
+def test_many_can_open_a_new_database_at_once(tmp_path, monkeypatch):
+    def count(_):
+        with db.connect() as c:
+            return c.execute("SELECT count(*) FROM picks").fetchone()[0]
+    for k in range(20):
+        monkeypatch.setenv("UFC_DB", str(tmp_path / f"{k}.db"))
+        with ThreadPoolExecutor(12) as ex:
+            assert list(ex.map(count, range(12))) == [0] * 12
