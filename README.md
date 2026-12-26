@@ -53,6 +53,7 @@ Below is what you will find in each folder of this repository.
 Contains simple read me files that explain various aspects of the project.
 - [Model Card](Docs/Model_Card.md): how the model was trained and how well it does
 - [Model Comparison](Docs/Model_Comparison.md): V.1, V.2 and V.3 on the same fights
+- [Paper](Docs/Paper.md): the V.3 experiments, what worked and what did not
 - [User Guide](Docs/UserGuide.md): how to use the web app and API
 
 ### app:
