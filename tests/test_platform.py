@@ -136,3 +136,58 @@ def test_key_locks_everything_but_the_page(client, monkeypatch):
     assert client.get("/v1/record").status_code == client.get("/fights").status_code == 401
     assert client.get("/v1/record", headers={"X-API-Key": "secret"}).status_code == 200
     assert client.get("/v1/record", headers={"Authorization": "Bearer secret"}).status_code == 200
+
+
+def saved(made, a="al", b="bo", starts=None, day=None, known="2020-03-01", **more):
+    """A row as it would have been saved at that moment, by a model that knew results through `known`."""
+    with db.connect() as c:
+        c.execute("INSERT OR IGNORE INTO models VALUES (?, ?, ?, 1, '{}')", (known, known, known))
+        i = db.new_id()
+        db.insert(c, "predictions", {"id": i, "made_at": made, "source": "asked", "a_id": a, "b_id": b, "a": a, "b": b, "a_win": .6,
+                                     "starts": starts, "fight_date": day, "model_id": known, **more})
+    return i
+
+
+def outcomes(*rows):
+    with db.connect() as c:
+        db.settle(c, fights(*rows))
+        return [r[0] for r in c.execute("SELECT outcome FROM predictions ORDER BY rowid")]
+
+
+def test_asking_days_after_a_fight_the_data_missed_is_late(client):
+    saved("2024-05-07T15:00:00+00:00", known="2024-04-27")  # fought Saturday the 4th, results not loaded yet
+    saved("2024-05-07T15:00:00+00:00", known="2024-04-27", day="2024-05-04")
+    assert outcomes(("2024-05-04", "al"), ("2024-11-02", "al")) == ["late", "late"]
+
+
+def test_asking_about_a_rematch_the_day_after_is_graded(client):
+    saved("2024-05-05T15:00:00+00:00", known="2024-05-04")  # already knew how the 4th went
+    assert outcomes(("2024-05-04", "al")) == [None]
+    assert outcomes(("2024-05-04", "al"), ("2024-11-02", "bo")) == ["b"]
+
+
+def test_a_card_that_moves_is_graded_on_its_new_day(client):
+    booked = {"starts": "2024-05-04T22:00Z", "day": "2024-05-04"}
+    saved("2024-05-01T15:00:00+00:00", **booked)
+    assert outcomes(("2024-06-15", "bo")) == ["b"]
+
+
+def test_a_card_moved_up_does_not_let_a_known_result_count(client):
+    booked = {"starts": "2024-05-04T22:00Z", "day": "2024-05-04"}
+    saved("2024-05-04T12:00:00+00:00", **booked)  # Saturday morning, but it was fought on Friday
+    saved("2024-05-02T12:00:00+00:00", **booked)
+    assert outcomes(("2024-05-03", "bo")) == ["late", "b"]
+
+
+def test_us_evening_is_still_fight_day(client):
+    saved("2024-05-05T03:00:00+00:00")  # 11 pm on the 4th in New York
+    saved("2024-05-04T03:00:00+00:00")  # 11 pm on the 3rd
+    assert outcomes(("2024-05-04", "al")) == ["late", "a"]
+
+
+def test_draws_and_swapped_corners(client):
+    saved("2024-05-01T15:00:00+00:00"), saved("2024-05-01T15:00:00+00:00", a="bo", b="al")
+    assert outcomes(("2024-05-04", "al")) == ["a", "b"]
+    saved("2024-06-01T15:00:00+00:00", known="2024-05-04")
+    assert outcomes(("2024-05-04", "al"), ("2024-07-04", None))[-1] == "none"
+    assert client.get("/v1/record").json()["all"]["fights"] == 1

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import store
+from . import espn, store
 
 SCHEMA = """
 CREATE TABLE models (
@@ -115,35 +115,33 @@ def import_ledger(c, lines: pd.DataFrame, ids: dict) -> int:
     return n
 
 
-def _before(p, fought: pd.Timestamp) -> bool:
-    """Was the prediction made before the fight? Without a start time it has to be from an earlier day."""
-    made = pd.Timestamp(p["made_at"])
-    if p["starts"]:
-        return made < pd.Timestamp(p["starts"])
-    return made.tz_convert("America/New_York").tz_localize(None).normalize() < fought
+def before(made_at: str, starts: str | None, fought: pd.Timestamp) -> bool:
+    """Was this made before the fight? The start time only helps if the fight stayed on that day. If not, it has to be from an earlier day."""
+    if starts and espn.day(starts) == fought:
+        return pd.Timestamp(made_at) < pd.Timestamp(starts)
+    return _us_day(made_at) < fought
+
+
+def _us_day(t: str) -> pd.Timestamp:
+    return pd.Timestamp(t).tz_convert("America/New_York").tz_localize(None).normalize()
 
 
 def settle(c, fights: pd.DataFrame) -> int:
     """Fill in what happened. A prediction made after the fight is closed as 'late' and never counted."""
-    waiting = c.execute("SELECT * FROM predictions WHERE outcome IS NULL").fetchall()
-    if not waiting:
-        return 0
-    first = min(pd.Timestamp(p["made_at"]) for p in waiting).tz_localize(None).normalize() - pd.Timedelta(days=2)
-    done = {}
-    for f in fights[fights.date >= first].sort_values("date").itertuples():
+    waiting = c.execute("SELECT p.*, m.trained_through FROM predictions p LEFT JOIN models m ON m.id = p.model_id WHERE outcome IS NULL").fetchall()
+    done, days = {}, pd.Timedelta
+    for f in fights.sort_values("date").itertuples():
         done.setdefault(frozenset((f.fighter_1_id, f.fighter_2_id)), []).append(f)
     n = 0
     for p in waiting:
-        made = pd.Timestamp(p["made_at"]).tz_convert("America/New_York").tz_localize(None).normalize()
-        # The next meeting after the prediction, within a year. A card fight has to be on or around its own date
-        near = [f for f in done.get(frozenset((p["a_id"], p["b_id"])), []) if made - pd.Timedelta(days=1) <= f.date <= made + pd.Timedelta(days=365)]
-        if p["starts"]:
-            near = [f for f in near if abs((f.date - pd.Timestamp(p["fight_date"])).days) <= 2]
+        made, day = _us_day(p["made_at"]), pd.Timestamp(p["fight_date"] or p["made_at"][:10])
+        # The next meeting the model did not know about. If that was already over, the prediction is late
+        known = pd.Timestamp(p["trained_through"]) if p["trained_through"] else made - days(days=2)
+        near = [f for f in done.get(frozenset((p["a_id"], p["b_id"])), []) if known < f.date <= max(made + days(days=365), day + days(days=2))]
         if not near:
             continue
-        ahead = [f for f in near if _before(p, f.date)]
-        f = (ahead or near)[0]
-        outcome = "late" if not ahead else "a" if f.winner_id == p["a_id"] else "b" if f.winner_id == p["b_id"] else "none"
+        f = near[0]
+        outcome = "late" if not before(p["made_at"], p["starts"], f.date) else "a" if f.winner_id == p["a_id"] else "b" if f.winner_id == p["b_id"] else "none"
         c.execute("UPDATE predictions SET outcome = ?, method = ?, fought_on = ?, fight_id = ? WHERE id = ?",
                   (outcome, f.method, str(f.date.date()), f.fight_id, p["id"]))
         n += 1
