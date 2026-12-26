@@ -1,6 +1,6 @@
 """Predictions written down before the fight, and what happened.
 
-ledger/predictions.csv only ever grows. A new line is added when a prediction or its odds change, and
+ledger/predictions.csv only ever grows. A new line is added when a prediction, its odds or the start time change, and
 nothing is written once the card has started, so the last line for a fight is the one that counts.
 """
 from pathlib import Path
@@ -31,7 +31,7 @@ def add_predictions(rows: list[dict], now: pd.Timestamp, folder: Path = LEDGER) 
     new = pd.DataFrame(rows, columns=COLUMNS)
     new = new[pd.to_datetime(new.starts, utc=True) > now]
     old = read("predictions", folder).drop_duplicates("cid", keep="last").set_index("cid")
-    same = ["red_espn", "blue_espn", "v3", "market", "red_odds", "blue_odds"]
+    same = ["starts", "red_espn", "blue_espn", "v3", "market", "red_odds", "blue_odds"]
     seen = {c: tuple(map(str, r)) for c, r in zip(old.index, old[same].astype(object).where(old[same].notna(), None).values)}
     key = [tuple(map(str, r)) for r in new[same].astype(object).where(new[same].notna(), None).values]
     changed = [seen.get(c) != k for c, k in zip(new.cid, key)]

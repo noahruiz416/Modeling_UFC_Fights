@@ -48,8 +48,11 @@ def _many(fn, items):
         return list(ex.map(fn, items))
 
 
+PLAIN = str.maketrans({"ł": "l", "Ł": "l", "ø": "o", "Ø": "o", "đ": "d", "Đ": "d", "ı": "i", "ß": "ss", "æ": "ae", "Æ": "ae"})  # no accent to strip
+
+
 def norm(s) -> str:
-    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+    s = unicodedata.normalize("NFKD", str(s).translate(PLAIN)).encode("ascii", "ignore").decode()
     return re.sub("[^a-z]", "", s.lower())
 
 

@@ -45,6 +45,8 @@ class Live:
                 self.womens.setdefault(f[f"{s}_id"], f["womens"])
                 if f["limit"]:
                     self.limit.setdefault(f[f"{s}_id"], float(f["limit"]))
+        known = st.espn["athletes"].dropna(subset="fighter_id") if st.espn else None
+        self.was = {f: "e" + e for e, f in zip(known.espn_id, known.fighter_id)} if known is not None else {}  # their id before a first UFC fight
         self.index = []
         for i in self.womens:
             name, nick = st.bios[i]["name"], st.bios[i].get("nickname")
@@ -62,7 +64,7 @@ class Live:
     def _cards(self) -> list[dict]:
         p = APP_DIR / "cards.json"
         cards = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
-        return [c for c in cards if c["date"] >= str(_today().date())]
+        return [c for c in cards if _ahead(c)]
 
     def record(self, i: str) -> str:
         s = self.st.states.get(i)
@@ -84,7 +86,7 @@ class Live:
         if hits:
             raise HTTPException(409, {"message": f"Several fighters are named {ref!r}. Use an id.",
                                       "candidates": [_public(r) for r in self.index if r["id"] in hits]})
-        close = self.search(ref, 5)
+        close = self.search(ref, 5) if ref.strip() else []
         raise HTTPException(404, {"message": f"No fighter named {ref!r}.", "did_you_mean": [r["name"] for r in close]})
 
     def search(self, q: str, limit: int) -> list[dict]:
@@ -138,6 +140,10 @@ def _today() -> pd.Timestamp:
     return pd.Timestamp.now(tz="America/New_York").tz_localize(None).normalize()
 
 
+def _ahead(card: dict) -> bool:
+    return card["date"] >= str(_today().date())
+
+
 def _day(d) -> str | None:
     return None if d is None or pd.isna(d) else str(pd.Timestamp(d).date())
 
@@ -165,7 +171,7 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
     """The reply, and the row to save."""
     st, card, top = L.st, None, False
     if q.cid:
-        if q.cid not in L.by_cid:
+        if q.cid not in L.by_cid or not _ahead(L.by_cid[q.cid][0]):
             raise HTTPException(404, {"message": f"No upcoming fight with cid {q.cid!r}. See /v1/cards."})
         card, f = L.by_cid[q.cid]
         a, b, red, rounds, limit, womens, top = f["a_id"], f["b_id"], "a", f["rounds"], f["limit"], f["womens"], f["top"]
@@ -204,19 +210,19 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
         "reasons": [{"area": g, "points": round(abs(v), 1), "toward": "a" if v > 0 else "b"}
                     for g, v in sorted(points.items(), key=lambda x: -abs(x[1])) if abs(v) >= .05],
         "notes": notes, "red": red, "rounds": rounds, "weight_class": CLASSES.get(limit), "womens": womens,
-        "date": _day(when), "event": card and card["event"], "model": L.model_id}
+        "date": _day(when), "event": None, "model": L.model_id}
     cid = q.cid
-    if not cid and (c := L.by_pair.get(frozenset((a, b)))):
+    if not cid and (c := L.by_pair.get(frozenset((a, b)))) and _ahead(L.by_cid[c][0]):
         cid, card = c, L.by_cid[c][0]  # asked by name, but it is a real booking
+    reply["event"] = card and card["event"]
     row = {"app": q.app, "cid": cid, "starts": card and card["start"], "a_id": a, "b_id": b, "a": names["a"], "b": names["b"],
            "fight_date": card["date"] if card else _day(q.date), "event": card and card["event"], "a_win": reply["a_win"],
-           "options": json.dumps({"red": red, "rounds": rounds, "limit": limit, "date": _day(q.date)}, sort_keys=True), "answer": json.dumps(reply),
-           "model_id": L.model_id}
+           "options": json.dumps({"red": red, "rounds": rounds, "limit": limit, "date": _day(q.date)}, sort_keys=True), "model_id": L.model_id}
     if card and (o := L.by_cid[cid][1].get("odds")):
         same = L.by_cid[cid][1]["a_id"] == a
         row |= {"market": o["p"] if same else round(1 - o["p"], 4), "a_odds": o["a" if same else "b"], "b_odds": o["b" if same else "a"]}
         reply["odds"] = {"a_win": row["market"], "a": row["a_odds"], "b": row["b_odds"], "book": o["book"]}
-    return reply, row
+    return reply, row | {"answer": json.dumps(reply)}
 
 
 @router.get("/health", tags=["Status"])
@@ -256,7 +262,7 @@ def profile(request: Request, fighter: str):
     born = pd.Timestamp(bio["dob"]) if bio.get("dob") is not None and pd.notna(bio.get("dob")) else None
     with db.connect() as c:
         saved = [dict(r) for r in c.execute("SELECT day, rating, archetype, fit FROM ratings WHERE fighter_id = ? ORDER BY day", (i,))]
-        asked = [_row(r) for r in c.execute(f"{SELECT} WHERE a_id = ? OR b_id = ? ORDER BY made_at DESC LIMIT 20", (i, i))]
+        asked = [_row(r) for r in c.execute(f"{SELECT} WHERE a_id IN (?, ?) OR b_id IN (?, ?) ORDER BY made_at DESC LIMIT 20", (i, L.was.get(i)) * 2)]
     return _fighter(L, i) | {
         "nickname": text("nickname"), "stance": text("stance"), "born": _day(born), "height_in": num(bio.get("height_in")),
         "reach_in": num(bio.get("reach_in")), "weight_class": CLASSES.get(L.limit.get(i)), "womens": L.womens[i],
@@ -266,7 +272,7 @@ def profile(request: Request, fighter: str):
 @router.get("/cards")
 def cards(request: Request):
     """Upcoming cards with the current prediction for every fight. a has the red corner."""
-    return [c for c in live(request).cards if c["date"] >= str(_today().date())]
+    return [c for c in live(request).cards if _ahead(c)]
 
 
 SELECT = ("SELECT p.*, k.id AS pick_id, k.side, k.chance, k.stake, k.odds, k.note, k.made_at AS picked_at "
@@ -284,8 +290,10 @@ def _row(r) -> dict:
     d["status"] = {"late": "not counted", "none": "no winner"}.get(d["outcome"], "graded") if d["outcome"] else "no result" if old else "waiting"
     d["pick"] = None
     if pick["pick"]:
-        won = None if d["outcome"] not in db.GRADED else pick["side"] == d["outcome"]
-        profit = None if not pick["stake"] or d["outcome"] in (None, "late") else 0 if won is None else round(
+        # A pick on a fight without a start time can't be locked, so one made too late is left out here instead
+        ok = d["outcome"] and d["outcome"] != "late" and db.before(pick["picked_at"], d["starts"], pd.Timestamp(d["fought_on"]))
+        won = None if d["outcome"] not in db.GRADED or not ok else pick["side"] == d["outcome"]
+        profit = None if not pick["stake"] or not ok else 0 if won is None else round(
             pick["stake"] * (pick["odds"] - 1) if won else -pick["stake"], 2)
         d["pick"] = {**pick, "id": pick["pick"], "correct": won, "profit": profit}
         del d["pick"]["pick"]
@@ -321,7 +329,7 @@ def predict_many(request: Request, batch: Batch):
 @router.get("/predictions")
 def history(status: Literal["waiting", "graded"] | None = None, source: Literal["asked", "card"] | None = None,
             q: str = Query("", max_length=100, description="Fighter, event or app"), picks: bool = False,
-            limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+            limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0, le=10**9)):
     """Everything saved, newest first."""
     where, args = ["1"], []
     if status:
@@ -356,18 +364,29 @@ def one(prediction_id: str):
     return _row(r) | {"answer": json.loads(r["answer"]) if r["answer"] else None}
 
 
+def _started(c, r) -> pd.Timestamp | None:
+    """When the fight started, if it has. The newest line for these two on a card knows if it was moved or booked later."""
+    card = c.execute("SELECT starts FROM predictions WHERE source = 'card' AND (a_id, b_id) IN (VALUES (?, ?), (?, ?)) AND starts > ? "
+                     "ORDER BY made_at DESC, rowid DESC LIMIT 1", (r["a_id"], r["b_id"], r["b_id"], r["a_id"], r["made_at"])).fetchone()
+    starts = card["starts"] if card else r["starts"]
+    return pd.Timestamp(starts) if starts and pd.Timestamp(starts) <= pd.Timestamp.now(tz="UTC") else None
+
+
 @router.delete("/predictions/{prediction_id}", status_code=204)
-def forget(prediction_id: str):
+def forget(request: Request, prediction_id: str):
     """Delete one you asked for. Card predictions and anything with a result stay, so the record can't be tidied up."""
     with db.connect() as c:
         r = _get(c, prediction_id)
         if r["source"] == "card" or r["outcome"]:
             raise HTTPException(409, {"message": "This one is part of the record, so it can't be deleted."})
+        started = _started(c, r)
+        if started and str(espn.day(started).date()) > live(request).st.model["trained_through"]:  # otherwise it was called off
+            raise HTTPException(409, {"message": "That fight has started, so this can't be deleted."})
         c.execute("DELETE FROM predictions WHERE id = ?", (prediction_id,))
 
 
-def _open(r) -> None:
-    if r["outcome"] or r["starts"] and pd.Timestamp.now(tz="UTC") >= pd.Timestamp(r["starts"]):
+def _open(c, r) -> None:
+    if r["outcome"] or _started(c, r):
         raise HTTPException(409, {"message": "That fight has started, so picks are locked."})
 
 
@@ -375,7 +394,7 @@ def _open(r) -> None:
 def pick(p: Pick):
     """Your own call on a saved prediction. Sending it again replaces it, until the card starts."""
     with db.connect() as c:
-        _open(_get(c, p.prediction_id))
+        _open(c, _get(c, p.prediction_id))
         row = p.model_dump()
         c.execute("DELETE FROM picks WHERE prediction_id = ?", (p.prediction_id,))
         db.insert(c, "picks", {"id": db.new_id(), "made_at": db.now(), **row})
@@ -385,7 +404,7 @@ def pick(p: Pick):
 @router.delete("/picks/{prediction_id}", status_code=204)
 def unpick(prediction_id: str):
     with db.connect() as c:
-        _open(_get(c, prediction_id))
+        _open(c, _get(c, prediction_id))
         c.execute("DELETE FROM picks WHERE prediction_id = ?", (prediction_id,))
 
 
@@ -403,13 +422,13 @@ def record(request: Request):
     with db.connect() as c:
         d = db.counted(c)
         sources = {k: db.counted(c, k) for k in ("card", "asked")}
-        picks = [_row(r) for r in c.execute(f"{SELECT} WHERE k.id IS NOT NULL ORDER BY k.made_at DESC")]
+        picks = [_row(r) for r in c.execute(f"{SELECT} WHERE k.id IS NOT NULL ORDER BY k.made_at DESC, k.rowid DESC")]
         waiting = c.execute("SELECT count(*) FROM predictions WHERE outcome IS NULL").fetchone()[0]
         total = c.execute("SELECT count(*) FROM predictions").fetchone()[0]
         models = [dict(r) for r in c.execute("SELECT m.id, m.first_used, m.trained_through, m.trained_on, count(p.id) AS predictions "
                                              "FROM models m LEFT JOIN predictions p ON p.model_id = m.id GROUP BY m.id ORDER BY m.first_used DESC LIMIT 20")]
     priced = d[d.market.notna()]
-    done = [p for p in picks if p["pick"]["correct"] is not None]
+    done = list({p["fight_id"]: p for p in reversed(picks) if p["pick"]["correct"] is not None}.values())  # the last pick on each fight
     bets = [p["pick"] for p in picks if p["pick"]["profit"] is not None]
     return {"saved": total, "waiting": waiting,
             "all": _score(d.a_win, d.outcome == "a"), **{k: _score(v.a_win, v.outcome == "a") for k, v in sources.items()},

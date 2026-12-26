@@ -28,6 +28,12 @@ def test_ledger_stops_at_the_start_and_scores_the_last_line(tmp_path):
     assert (len(d), d.v3[0], d.red_won[0]) == (1, .4, 0)
 
 
+def test_ledger_writes_a_new_line_when_a_card_moves(tmp_path):
+    t = DAY("2030-01-08", tz="UTC")
+    ledger.add_predictions([_line()], t, tmp_path)
+    assert ledger.add_predictions([_line(starts="2030-02-10T22:00Z", date="2030-02-10")], t, tmp_path) == 1
+
+
 def test_draws_and_late_replacements_are_not_scored(tmp_path):
     t = DAY("2030-01-08", tz="UTC")
     ledger.add_predictions([_line(), _line(cid="2")], t, tmp_path)

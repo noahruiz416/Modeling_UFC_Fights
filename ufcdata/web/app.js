@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), view = $('view');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pct = p => Math.round(p * 100) + '%';
-const day = s => s ? new Date(s.slice(0, 10) + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '–';
+const day = s => s ? new Date(s.length > 10 ? s : s + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '–';
 const american = d => d == null ? '–' : d >= 2 ? '+' + Math.round((d - 1) * 100) : '−' + Math.round(100 / (d - 1));
 const CLASSES = ['Strawweight', 'Flyweight', 'Bantamweight', 'Featherweight', 'Lightweight', 'Welterweight', 'Middleweight', 'Light Heavyweight', 'Heavyweight'];
 const HOW = { 'KO/TKO': 'Knockout', Submission: 'Submission', Decision: 'Decision' };
@@ -22,7 +22,7 @@ async function api(path, method = 'GET', body) {
   return d;
 }
 function askKey() {
-  view.innerHTML = `<form class="card" id="keyform"><div class="all"><h2>API key</h2><p class="note">This server is locked. Enter the key it was started with. It stays in this browser.</p></div><div class="all"><label for="key">Key</label><input id="key" type="password" autocomplete="current-password" required></div><div class="do all"><button class="solid">Continue</button></div></form>`;
+  view.innerHTML = `<form class="card" id="keyform"><div class="all"><h2>API key</h2><p class="note">This server is locked. Enter the key it was started with. It stays in this browser.</p>${store.get('key') ? '<p role="alert">That key did not work.</p>' : ''}</div><div class="all"><label for="key">Key</label><input id="key" type="password" autocomplete="current-password" pattern="[ -~]+" title="Plain letters, numbers and symbols" required></div><div class="do all"><button class="solid">Continue</button></div></form>`;
   $('keyform').onsubmit = e => { e.preventDefault(); store.set('key', $('key').value.trim()); route() };
 }
 const fail = e => { if (!e.key) view.innerHTML = `<div class="bad"><p>${esc(e.message)}</p></div>` };
@@ -33,20 +33,21 @@ function searchBox(side, value) {
   return `<div class="box"><label for="q${side}">${side === 'a' ? 'First fighter' : 'Second fighter'}</label><input id="q${side}" role="combobox" aria-expanded="false" aria-controls="l${side}" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search fighters" value="${esc(value)}"><ul id="l${side}" role="listbox" aria-label="Fighters" hidden></ul></div>`;
 }
 function combo(side, onPick) {
-  const q = $('q' + side), l = $('l' + side); let hits = [], at = 0, turn = 0, timer, shown = q.value;
+  const q = $('q' + side), l = $('l' + side); let hits = [], at = 0, turn = 0, timer, old = false, shown = q.value;
   const close = () => { l.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant') };
   const draw = () => {
     l.innerHTML = hits.length ? hits.map((f, i) => `<li role="option" id="${side}${i}" aria-selected="${i === at}" data-i="${i}">${esc(f.name)}<small>${esc([f.womens ? "Women's " + (f.weight_class || '').toLowerCase() : f.weight_class, f.record, f.last_fight ? 'last fought ' + f.last_fight.slice(0, 4) : 'UFC debut'].filter(Boolean).join(', '))}</small></li>`).join('') : '<li aria-disabled="true">No fighter by that name</li>';
     l.hidden = false; q.setAttribute('aria-expanded', 'true');
     if (hits.length) { q.setAttribute('aria-activedescendant', side + at); l.children[at]?.scrollIntoView({ block: 'nearest' }) }
   };
-  const find = async text => { const t = ++turn; try { const d = await api('/fighters?limit=12&q=' + encodeURIComponent(text)); if (t === turn && document.activeElement === q) { hits = d; at = 0; draw() } } catch (e) { if (t === turn) fail(e) } };
+  const find = async text => { const t = ++turn; try { const d = await api('/fighters?limit=12&q=' + encodeURIComponent(text)); if (t === turn && document.activeElement === q) { hits = d; at = 0; old = false; draw(); return true } } catch (e) { if (t === turn) fail(e) } };
   const pick = i => { if (!hits[i]) return; turn++; clearTimeout(timer); shown = q.value = hits[i].name; close(); onPick(hits[i]) };
   q.onfocus = () => { q.select(); find('') };
-  q.oninput = () => { clearTimeout(timer); timer = setTimeout(() => find(q.value), 120) };
+  q.oninput = () => { clearTimeout(timer); old = true; timer = setTimeout(() => find(q.value), 120) };
   q.onblur = () => { clearTimeout(timer); turn++; setTimeout(close, 120); q.value = shown };
   q.onkeydown = e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) { at = (at + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; draw() } }
+    else if (e.key === 'Enter' && old) { e.preventDefault(); clearTimeout(timer); find(q.value).then(ok => ok && pick(0)) }  // the list is for what was typed before
     else if (e.key === 'Enter' && !l.hidden) { e.preventDefault(); pick(at) } else if (e.key === 'Escape') { close(); q.value = shown }
   };
   l.onmousedown = e => { e.preventDefault(); const li = e.target.closest('[data-i]'); if (li) pick(+li.dataset.i) };
@@ -82,10 +83,13 @@ function drawAnswer(r) {
   const how = Object.keys(HOW), mh = Math.max(...how.flatMap(m => [r.how.a[m], r.how.b[m]])), mw = Math.max(8, ...r.reasons.map(x => x.points));
   const name = f => `<div class="name"><a href="#/fighter/${esc(f.id)}">${esc(f.name)}</a></div><p>${sub(f)}</p>`;
   const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
+  // Changing an option redraws the page, so keep what was typed and where the focus was
+  const who = r.a.id + r.b.id, same = $('save')?.dataset.who === who, focus = document.activeElement.id;
+  const typed = same ? ['side', 'mine', 'stake', 'odds', 'memo'].map(i => [i, $(i).value]) : [];
   $('out').innerHTML = `<div class="stage" style="--p:${r.a_win * 100}"><div class="field"></div><div class="in"><div>${name(r.a)}</div><div class="r">${name(r.b)}</div><div class="big">${pct(r.a_win)}</div><div class="big r">${100 - Math.round(r.a_win * 100)}%</div><p class="say" aria-live="polite">${esc(say)}</p></div></div>
   <div class="opts">${S.cid ? `<p class="note">${esc(r.event)}, ${day(r.date)}. ${esc(r.weight_class || '')}, ${r.rounds} rounds.${r.odds ? ` ${esc(r.odds.book)}: ${american(r.odds.a)} / ${american(r.odds.b)}.` : ''}</p>` :
-    `<div><label for="cls">Weight class</label><select id="cls">${CLASSES.map(c => opt(c, c, c === r.weight_class)).join('')}</select></div><div><label for="rds">Rounds</label><select id="rds">${opt(3, '3 rounds', r.rounds === 3)}${opt(5, '5 rounds', r.rounds === 5)}</select></div><div><label for="cor">Red corner</label><select id="cor">${opt('', 'Not set', !r.red)}${opt('a', sa, r.red === 'a')}${opt('b', sb, r.red === 'b')}</select></div>`}</div>
-  <form class="card" id="save"><div class="all"><h2>Save it</h2><p class="note">Keeps this prediction so it can be graded after the fight. Adding your own pick is optional.</p></div>
+    `<div><label for="cls">Weight class</label><select id="cls">${r.weight_class ? '' : opt('', 'Not set', true)}${CLASSES.map(c => opt(c, c, c === r.weight_class)).join('')}</select></div><div><label for="rds">Rounds</label><select id="rds">${opt(3, '3 rounds', r.rounds === 3)}${opt(5, '5 rounds', r.rounds === 5)}</select></div><div><label for="cor">Red corner</label><select id="cor">${opt('', 'Not set', !r.red)}${opt('a', sa, r.red === 'a')}${opt('b', sb, r.red === 'b')}</select></div>`}</div>
+  <form class="card" id="save" data-who="${esc(who)}"><div class="all"><h2>Save it</h2><p class="note">Keeps this prediction so it can be graded after the fight. Adding your own pick is optional.</p></div>
    <div><label for="side">Your pick</label><select id="side">${opt('', 'No pick', true)}${opt('a', sa)}${opt('b', sb)}</select></div><div><label for="mine">Your chance, %</label><input id="mine" inputmode="decimal" placeholder="60"></div><div><label for="stake">Paper bet, $</label><input id="stake" inputmode="decimal" placeholder="50"></div><div><label for="odds">Odds</label><input id="odds" placeholder="+150 or 2.5"></div>
    <div class="all"><label for="memo">Note</label><input id="memo" maxlength="500"></div><div class="do all"><button class="solid">Save prediction</button><span id="said" aria-live="polite"></span></div></form>
   <div class="cols"><div><h2>How it could end</h2><p class="note">All six add up to 100%.</p>${heads}${how.map(m => row(HOW[m], r.how.a[m], r.how.b[m], pct(r.how.a[m]), pct(r.how.b[m]), mh)).join('')}</div>
@@ -96,15 +100,18 @@ function drawAnswer(r) {
     $('rds').onchange = e => { S.rounds = +e.target.value; ask() };
     $('cor').onchange = e => { S.red = e.target.value || null; ask() };
   }
-  $('save').onsubmit = save;
+  for (const [i, v] of typed) $(i).value = v;
+  if (document.activeElement === document.body) $(focus)?.focus();
+  const shown = request();  // the fighters can change again before this is submitted
+  $('save').onsubmit = e => save(e, shown);
 }
-function number(id, what) { const t = $(id).value.trim().replace(/[$%,]/g, ''); if (!t) return null; const v = +t; if (!Number.isFinite(v) || v <= 0) throw new Error(`${what} should be a number above zero.`); return v }
+function number(id, what) { const t = $(id).value.trim().replace(/,(\d{1,2})$/, '.$1').replace(/[$%,]/g, ''); if (!t) return null; const v = +t; if (!Number.isFinite(v) || v <= 0) throw new Error(`${what} should be a number above zero.`); return v }
 function decimalOdds() {
   const t = $('odds').value.trim().replace('−', '-').replace(',', '.'); if (!t) return null; const v = +t;
   if (Number.isFinite(v)) { if (v >= 100) return 1 + v / 100; if (v <= -100) return 1 - 100 / v; if (v > 1 && !t.startsWith('+')) return v }
   throw new Error('Write the odds like +150, -120 or 2.5.');
 }
-async function save(e) {
+async function save(e, shown) {
   e.preventDefault(); const said = $('said'), btn = e.submitter || e.target.querySelector('button');
   try {
     const side = $('side').value, chance = number('mine', 'Your chance'), stake = number('stake', 'The bet'), odds = decimalOdds(), note = $('memo').value.trim() || null;
@@ -112,7 +119,7 @@ async function save(e) {
     if (chance >= 100) throw new Error('Your chance should be below 100.');
     if (stake && !odds) throw new Error('A bet needs odds.');
     btn.disabled = true; said.textContent = 'Saving';
-    const p = await api('/predictions', 'POST', request());
+    const p = await api('/predictions', 'POST', shown);
     if (side) await api('/picks', 'POST', { prediction_id: p.id, side, chance: chance && chance / 100, stake, odds, note });
     said.innerHTML = `${p.new || side ? 'Saved.' : 'Already saved.'} See it under <a href="#/saved">Saved</a>.`;
   } catch (x) { said.textContent = x.message }
@@ -136,27 +143,30 @@ const ROWS = 50;
 async function drawSaved() {
   view.innerHTML = `<h1>Saved predictions</h1><div class="opts"><div><label for="fq">Search</label><input id="fq" value="${esc(F.q)}" placeholder="Fighter, event or app"></div><div><label for="fs">Result</label><select id="fs"><option value="">Any</option><option value="waiting">Waiting</option><option value="graded">Graded</option></select></div><div><label for="fo">Made by</label><select id="fo"><option value="">Everything</option><option value="asked">Asked for</option><option value="card">Upcoming cards</option><option value="picks">With my pick</option></select></div></div><div id="rows"></div>`;
   $('fs').value = F.status; $('fo').value = F.picks ? 'picks' : F.source;
-  let t; const again = () => { page = 0; rows().catch(fail) };
+  let t; const again = () => { page = 0; show() };
   $('fq').oninput = e => { F.q = e.target.value; clearTimeout(t); t = setTimeout(again, 200) };
   $('fs').onchange = e => { F.status = e.target.value; again() };
   $('fo').onchange = e => { F.picks = e.target.value === 'picks'; F.source = F.picks ? '' : e.target.value; again() };
   await rows();
 }
 let turn = 0;
+const show = () => rows().catch(e => { if ($('rows')) fail(e) });
 async function rows() {
   const t = ++turn, q = new URLSearchParams({ limit: ROWS, offset: page * ROWS });
   for (const k of ['q', 'status', 'source']) if (F[k]) q.set(k, F[k]);
   if (F.picks) q.set('picks', 'true');
   const d = await api('/predictions?' + q), box = $('rows'); if (t !== turn || !box) return;
+  if (page && d.total <= page * ROWS) { page = Math.max(0, Math.ceil(d.total / ROWS) - 1); return rows() }  // the last row of the last page was deleted
   if (!d.total) { box.innerHTML = `<p>${F.q || F.status || F.source || F.picks ? 'Nothing matches that.' : 'Nothing saved yet. <a href="#/">Predict a fight</a> to start.'}</p>`; return }
   box.innerHTML = `<div class="scroll"><table><thead><tr><th>Fight</th><th>Model</th><th>Result</th><th>My pick</th><th class="opt">Made</th><th></th></tr></thead><tbody>${d.results.map(savedRow).join('')}</tbody></table></div><div class="do" style="margin-top:16px"><button id="prev" ${page ? '' : 'disabled'}>Newer</button><button id="next" ${(page + 1) * ROWS < d.total ? '' : 'disabled'}>Older</button><span class="note">${page * ROWS + 1} to ${Math.min(d.total, (page + 1) * ROWS)} of ${d.total}</span></div>`;
-  $('prev').onclick = () => { page--; rows().catch(fail) }; $('next').onclick = () => { page++; rows().catch(fail) };
+  const turnTo = by => () => { $('prev').disabled = $('next').disabled = true; page += by; show() };
+  $('prev').onclick = turnTo(-1); $('next').onclick = turnTo(1);
   for (const b of box.querySelectorAll('[data-del]')) b.onclick = async () => { b.disabled = true; try { await api('/predictions/' + b.dataset.del, 'DELETE'); await rows() } catch (e) { b.disabled = false; b.textContent = e.message } };
 }
 function savedRow(p) {
   const fav = p.a_win >= .5, who = s => s === 'a' ? p.a : p.b, k = p.pick;
   const result = p.status === 'graded' ? `${esc(who(p.outcome))} won<small>${esc(HOW[p.method] || p.method || '')}. Model was ${p.correct ? 'right' : 'wrong'}</small>` : p.status === 'no winner' ? 'No winner' : p.status === 'not counted' ? 'Not counted<small>May have been made after the fight</small>' : p.status === 'no result' ? 'No result<small>Probably called off</small>' : 'Waiting';
-  const mine = !k ? '–' : `${esc(who(k.side))}${k.chance ? ' ' + pct(k.chance) : ''}<small>${[k.stake && `$${k.stake} at ${american(k.odds)}`, k.profit != null && (k.profit < 0 ? '−$' : '+$') + Math.abs(k.profit).toFixed(2), k.correct == null ? '' : k.correct ? 'right' : 'wrong', k.note && esc(k.note)].filter(Boolean).join('. ')}</small>`;
+  const mine = !k ? '–' : `${esc(who(k.side))}${k.chance ? ' ' + pct(k.chance) : ''}<small>${[k.stake && `$${k.stake} at ${american(k.odds)}`, k.profit != null && (k.profit < 0 ? '−$' : '+$') + Math.abs(k.profit).toFixed(2), k.correct == null ? (p.status === 'graded' ? 'not counted, made after the fight' : '') : k.correct ? 'right' : 'wrong', k.note && esc(k.note)].filter(Boolean).join('. ')}</small>`;
   return `<tr class="saved"><td>${esc(p.a)} vs. ${esc(p.b)}<small>${p.event ? esc(p.event) + ', ' : ''}${p.fight_date ? day(p.fight_date) : 'No date set'}</small></td><td data-l="Model">${esc(who(fav ? 'a' : 'b'))} ${pct(Math.max(p.a_win, p.b_win))}</td><td data-l="Result">${result}</td><td data-l="My pick">${mine}</td><td class="opt">${day(p.made_at)}<small>${esc(p.source === 'card' ? 'automatic' : p.app || 'API')}</small></td><td>${p.source === 'asked' && !p.outcome ? `<button data-del="${esc(p.id)}" aria-label="Delete ${esc(p.a)} vs. ${esc(p.b)}">Delete</button>` : ''}</td></tr>`;
 }
 
@@ -214,7 +224,7 @@ async function route() {
   const here = { fight: '', fighter: null }[name] === undefined ? name : { fight: '', fighter: null }[name];
   for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#/' + here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   try {
-    if (name === 'cards' || name === 'record' || name === 'fighter') { const show = await { cards: drawCards, record: drawRecord, fighter: () => drawFighter(decodeURIComponent(id || '')) }[name](); if (g === going) show() }
+    if (name === 'cards' || name === 'record' || name === 'fighter' && id) { const show = await { cards: drawCards, record: drawRecord, fighter: () => drawFighter(decodeURIComponent(id || '')) }[name](); if (g === going) show() }
     else if (name === 'saved') await drawSaved();
     else {
       if (name === 'fight') {
