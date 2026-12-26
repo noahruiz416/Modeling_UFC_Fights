@@ -13,9 +13,6 @@ function inputs(model, f, day) {
   v.recent_ko_loss = f.ko && since(f.ko) < 400 ? 1 : 0;
   v.reach_in = f.reach;
   v.height_in = f.height;
-  v.ko_share = (v.ko_wins + 0.99) / (v.ufc_wins + 3);
-  v.sub_share = (v.sub_wins + 0.54) / (v.ufc_wins + 3);
-  v.ko_loss_share = (v.ko_losses + 0.99) / (v.ufc_losses + 3);
   return v;
 }
 
@@ -47,7 +44,8 @@ function predict(model, fa, fb, { dayA, dayB, limit, womens, rounds, red = 0, to
     const sum = e.reduce((s, v) => s + v, 0);
     return e.map(v => (prob * v) / sum);
   };
-  return { p, why, how: [...how(a, b, p), ...how(b, a, 1 - p)], a, b };
+  const ways = [...how(a, b, p), ...how(b, a, 1 - p)], last = model.methods.indexOf("Decision");
+  return { p, why, how: ways, distance: ways[last] + ways[last + model.methods.length], a, b };
 }
 
 if (typeof module !== "undefined") module.exports = { predict, toDay };

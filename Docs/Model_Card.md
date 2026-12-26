@@ -34,7 +34,7 @@ Jump to section:
   - The new inputs are stats adjusted for each opponent, a career rating that includes other promotions, the record before the UFC and the red corner
   - Each input has one weight. The weighted inputs add up to the prediction, so every prediction splits exactly into its reasons
   - If you swap the two fighters and their corners, the percentages swap as well
-  - A second model predicts how the fight ends: knockout, submission or decision
+  - A second model predicts how the fight ends: knockout, submission or decision. It looks at what each fighter does (strikes, knockdowns, takedowns, control, submissions and finishes) and what each one allows, adjusted for opponents. Its two decision chances add up to the chance that the fight goes the distance
 
 - Paper or other resource for more information:
   - [First paper](Paper.md), which lists all 63 inputs and their weights

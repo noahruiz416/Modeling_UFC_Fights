@@ -89,7 +89,7 @@ def build(data_dir: Path = DATA_DIR, download: bool = True, rate: bool = True,
     extra = espn.load(data_dir / "espn")
     m, saved = tables["model_fights"], out / "ratings.parquet"
     rated = pd.read_parquet(saved) if saved.exists() and not refresh_ratings else None
-    if rated is None or set(rated.fight_id) != set(m.fight_id[m.date >= ratings.SINCE]):
+    if rated is None or not {f"a_{c}" for c in ratings.COLUMNS} <= set(rated) or set(rated.fight_id) != set(m.fight_id[m.date >= ratings.SINCE]):
         rated = ratings.build(m, tables, extra)
     tables["ratings"] = rated
     tables["model_fights"] = espn.add_market(m.merge(rated, on="fight_id", how="left"), extra)
