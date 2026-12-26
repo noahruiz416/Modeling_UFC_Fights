@@ -61,7 +61,7 @@ Style groups,"12 how-they-fight rates, 3 groups group-specific weights penalty s
 Style groups,"12 how-they-fight rates, 4 groups Gaussian mixture partial membership+matchup",0.63123,0.63633,-0.00059,0.00037,2
 Style groups,"12 how-they-fight rates, 4 groups hierarchical partial membership+matchup",0.63097,0.63738,-0.00033,0.00045,2
 Style groups,"12 how-they-fight rates, 4 groups non-negative factors partial membership+matchup",0.63095,0.63354,-0.0003,0.00051,3
-Style groups,Control: 3 groups partial membership+matchup; rows shuffled,0.63106,0.63563,-0.00041,0.00041,2
+Style groups,Control: three groups; partial membership+matchup; rows shuffled,0.63106,0.63563,-0.00041,0.00041,2
 Style groups,Control: 3+ UFC fights flag only,0.63064,0.63494,1e-05,5e-05,3
 Style groups,"12 how-they-fight rates, 4 groups labels; newcomers set to average",0.62983,0.63773,0.00082,0.00045,6
 Style groups,"12 how-they-fight rates, 4 groups labels seed 1",0.62984,0.63807,0.0008,0.00045,5
@@ -113,7 +113,7 @@ Learned fighter vectors,Same-fighter vectors 6 k-means groups partial membership
 Learned fighter vectors,Fight-history vectors (8 numbers) 6 k-means groups partial membership difference+matchup penalty setting 0.002,0.63067,0.63668,-3e-05,0.00068,2
 Learned fighter vectors,Principal components of style rates difference alone (no Version 3) C.01,0.67282,0.57636,-0.04217,0.00521,0
 Learned fighter vectors,Fight-history vectors (8 numbers) difference alone (no Version 3) C.01,0.6697,0.58612,-0.03906,0.00506,0
-Learned fighter vectors,Fight-history vectors (16 numbers), axes aligned across years, difference penalty setting 0.002,0.62997,0.63424,0.00068,0.00055,4
+Learned fighter vectors,Fight-history vectors (16 numbers) with axes aligned across years; difference penalty setting 0.002,0.62997,0.63424,0.00068,0.00055,4
 Learned fighter vectors,Fight-history vectors (16 numbers) difference penalty setting 0.0005,0.63019,0.63459,0.00045,0.00024,5
 Learned fighter vectors,Fight-history vectors (16 numbers) difference penalty setting 0.01,0.62941,0.63563,0.00123,0.00108,4
 Learned fighter vectors,"Fight-history vectors (16 numbers) matchup terms, rank 4 penalty setting 0.002",0.63091,0.63598,-0.00026,0.00062,2
