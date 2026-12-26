@@ -148,9 +148,9 @@ def saved(made, a="al", b="bo", starts=None, day=None, known="2020-03-01", **mor
     return i
 
 
-def outcomes(*rows):
+def outcomes(*rows, ids={}):
     with db.connect() as c:
-        db.settle(c, fights(*rows))
+        db.settle(c, fights(*rows), ids)
         return [r[0] for r in c.execute("SELECT outcome FROM predictions ORDER BY rowid")]
 
 
@@ -177,6 +177,12 @@ def test_a_card_moved_up_does_not_let_a_known_result_count(client):
     saved("2024-05-04T12:00:00+00:00", **booked)  # Saturday morning, but it was fought on Friday
     saved("2024-05-02T12:00:00+00:00", **booked)
     assert outcomes(("2024-05-03", "bo")) == ["late", "b"]
+
+
+def test_a_debut_is_graded_once_the_fighter_has_an_id(client):
+    saved("2024-05-01T15:00:00+00:00", a="e55", starts="2024-05-04T22:00Z", day="2024-05-04")
+    assert outcomes(("2024-05-04", "al")) == [None]
+    assert outcomes(("2024-05-04", "al"), ids={"55": "al"}) == ["a"]
 
 
 def test_us_evening_is_still_fight_day(client):

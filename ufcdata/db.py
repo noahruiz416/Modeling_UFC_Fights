@@ -126,22 +126,26 @@ def _us_day(t: str) -> pd.Timestamp:
     return pd.Timestamp(t).tz_convert("America/New_York").tz_localize(None).normalize()
 
 
-def settle(c, fights: pd.DataFrame) -> int:
-    """Fill in what happened. A prediction made after the fight is closed as 'late' and never counted."""
+def settle(c, fights: pd.DataFrame, ids: dict = {}) -> int:
+    """Fill in what happened. A prediction made after the fight is closed as 'late' and never counted.
+
+    ids is ESPN id to fighter_id. Someone booked for their first UFC fight is saved as "e" + their ESPN id and gets a real one after it.
+    """
     waiting = c.execute("SELECT p.*, m.trained_through FROM predictions p LEFT JOIN models m ON m.id = p.model_id WHERE outcome IS NULL").fetchall()
     done, days = {}, pd.Timedelta
     for f in fights.sort_values("date").itertuples():
         done.setdefault(frozenset((f.fighter_1_id, f.fighter_2_id)), []).append(f)
     n = 0
     for p in waiting:
+        a, b = (ids.get(x[1:], x) if x and x[0] == "e" else x for x in (p["a_id"], p["b_id"]))
         made, day = _us_day(p["made_at"]), pd.Timestamp(p["fight_date"] or p["made_at"][:10])
         # The next meeting the model did not know about. If that was already over, the prediction is late
         known = pd.Timestamp(p["trained_through"]) if p["trained_through"] else made - days(days=2)
-        near = [f for f in done.get(frozenset((p["a_id"], p["b_id"])), []) if known < f.date <= max(made + days(days=365), day + days(days=2))]
+        near = [f for f in done.get(frozenset((a, b)), []) if known < f.date <= max(made + days(days=365), day + days(days=2))]
         if not near:
             continue
         f = near[0]
-        outcome = "late" if not before(p["made_at"], p["starts"], f.date) else "a" if f.winner_id == p["a_id"] else "b" if f.winner_id == p["b_id"] else "none"
+        outcome = "late" if not before(p["made_at"], p["starts"], f.date) else "a" if f.winner_id == a else "b" if f.winner_id == b else "none"
         c.execute("UPDATE predictions SET outcome = ?, method = ?, fought_on = ?, fight_id = ? WHERE id = ?",
                   (outcome, f.method, str(f.date.date()), f.fight_id, p["id"]))
         n += 1
@@ -170,7 +174,7 @@ def sync(st, kinds: dict) -> dict:
             rows.append((fid, round(float(s.rating), 1), archetypes.NAMES[k[0]] if k else None, k[1] if k else None, s.fights))
     with connect() as c:
         return {"model": add_model(c, st.model), "card_predictions": import_ledger(c, ledger.read("predictions"), ids),
-                "settled": settle(c, st.tables["fights"]), "ratings_changed": add_ratings(c, rows, now()[:10])}
+                "settled": settle(c, st.tables["fights"], ids), "ratings_changed": add_ratings(c, rows, now()[:10])}
 
 
 def counted(c, source: str | None = None) -> pd.DataFrame:
