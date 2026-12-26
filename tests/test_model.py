@@ -56,12 +56,13 @@ def test_browser_model_matches_python():
 
 
 @needs_data
-def test_predict_endpoint(monkeypatch):
+def test_predict_endpoint(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
     from ufcdata import store
     from ufcdata.api import app
     monkeypatch.setattr(store, "DATA_DIR", DATA.parent.parent)
+    monkeypatch.setenv("UFC_DB", str(tmp_path / "ufc.db"))  # not your own database
     q = {"a": "Jon Jones", "b": "Stipe Miocic", "weight_class": "Heavyweight", "rounds": 5}
     with TestClient(app) as c:
         r = c.get("/predict", params=q)
