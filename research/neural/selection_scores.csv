@@ -83,7 +83,7 @@ Styles inside the model,Mixture of experts chosen by partial membership groups 6
 Styles inside the model,Mixture of experts chosen by small net on styles; 3 experts,0.63064,0.63494,0.0,0.0002,3
 Networks that read fight history,Ratings only two ratings,0.66212,0.591,-0.03148,0.00455,0
 Networks that read fight history,Ratings only four ratings,0.65861,0.606,-0.02797,0.00441,0
-Networks that read fight history,Recurrent network fight history only 64 units, pair design,0.66285,0.59414,-0.0322,0.0044,0
+Networks that read fight history,Recurrent network fight history only with 64 units and a pair design,0.66285,0.59414,-0.0322,0.0044,0
 Networks that read fight history,Recurrent network fight history only extra targets,0.66021,0.60879,-0.02957,0.00437,0
 Networks that read fight history,Recurrent network fight history only no opp ratings,0.66382,0.5917,-0.03318,0.00472,0
 Networks that read fight history,Attention pooling fight history only,0.66486,0.59728,-0.03421,0.00468,0
