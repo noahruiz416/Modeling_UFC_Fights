@@ -2,7 +2,7 @@
 
 Win: logistic regression on a-minus-b differences with no intercept, so swapping the fighters
 (and the corners) exactly flips the answer. Method: multinomial regression on KO/TKO, submission or decision, given
-who wins. Both are stored as plain numbers so the web app can run them without Python.
+who wins, from how each fighter attacks and what each allows. Both are stored as plain numbers so the web app can run them without Python.
 """
 import warnings
 
@@ -42,24 +42,18 @@ V3 = {"groups": GROUPS, "C": 0.01}
 FEATURES = [f for g in GROUPS.values() for f in g]
 METHODS = ["KO/TKO", "Submission", "Decision"]
 METHOD_SIDE = ["kd_rate_s", "kd_against_s", "sig_rate_s", "sig_absorbed_s", "td_rate_s",
-               "ko_share", "sub_share", "ko_loss_share", "log_fights"]
+               "log_fights"] + ratings.SIDES
 METHOD_FEATURES = ([f"win_{f}" for f in METHOD_SIDE] + [f"lose_{f}" for f in METHOD_SIDE]
                    + ["limit", "womens", "five_rounds"])
+METHOD_C = 0.005
 TRAIN_FROM = "2005-01-01"
 HALF_LIFE_YEARS = 8  # older fights count for less
 
 
-def _side(df: pd.DataFrame, p: str) -> pd.DataFrame:
-    s = df[[f"{p}_{f}" for f in METHOD_SIDE if f"{p}_{f}" in df]].rename(columns=lambda c: c[2:])
-    s["ko_share"] = (df[f"{p}_ko_wins"] + 0.33 * 3) / (df[f"{p}_ufc_wins"] + 3)
-    s["sub_share"] = (df[f"{p}_sub_wins"] + 0.18 * 3) / (df[f"{p}_ufc_wins"] + 3)
-    s["ko_loss_share"] = (df[f"{p}_ko_losses"] + 0.33 * 3) / (df[f"{p}_ufc_losses"] + 3)
-    return s[METHOD_SIDE]
-
-
 def method_inputs(df: pd.DataFrame, a_wins) -> pd.DataFrame:
     """One row per fight from the winner's point of view."""
-    a, b, w = _side(df, "a"), _side(df, "b"), np.asarray(a_wins, bool)[:, None]
+    a, b = (df[[f"{p}_{f}" for f in METHOD_SIDE]].to_numpy(float) for p in "ab")
+    w = np.asarray(a_wins, bool)[:, None]
     win, lose = (pd.DataFrame(np.where(w, x, y), index=df.index, columns=METHOD_SIDE)
                  for x, y in ((a, b), (b, a)))
     out = pd.concat([win.add_prefix("win_"), lose.add_prefix("lose_")], axis=1)
@@ -90,7 +84,7 @@ def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None, spec: dict = V3) 
     k = df.target_method.isin(METHODS)
     M = method_inputs(df[k], df.target_a_win[k]).to_numpy()
     mean, sd = M.mean(axis=0), M.std(axis=0)
-    how = LogisticRegression(C=0.05, max_iter=3000)
+    how = LogisticRegression(C=METHOD_C, max_iter=3000)
     how.fit((M - mean) / sd, df.target_method[k], sample_weight=weight[k])
     order = [list(how.classes_).index(m) for m in METHODS]
     return {
@@ -105,7 +99,7 @@ def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None, spec: dict = V3) 
 
 
 def predict(m: dict, df: pd.DataFrame) -> pd.DataFrame:
-    """Win chance for a, chance of each method for each fighter, and what drove the pick."""
+    """Win chance for a, chance of each method for each fighter, chance of a decision, and what drove the pick."""
     X = df[columns(m["features"])].astype(float).fillna(0).to_numpy()
     parts = X * np.array(m["coef"])
     p = 1 / (1 + np.exp(-parts.sum(axis=1)))
@@ -117,6 +111,7 @@ def predict(m: dict, df: pd.DataFrame) -> pd.DataFrame:
         z /= z.sum(axis=1, keepdims=True)
         for i, name in enumerate(m["methods"]):
             out[f"{side}_{name}"] = prob * z[:, i]
+    out["distance"] = out.a_Decision + out.b_Decision  # chance the fight reaches the scorecards
     for g, cols in m["groups"].items():
         out[f"why_{g}"] = parts[:, [m["features"].index(c) for c in cols]].sum(axis=1)
     return out

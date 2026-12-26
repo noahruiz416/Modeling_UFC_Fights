@@ -1,7 +1,8 @@
 """Ratings that judge a fighter by who they faced.
 
 plus_minus  strikes, takedowns, control and so on, split into each fighter's offense and defense
-skills      eight actions rated as attacker x defender rates (after Holmes, McHale and Zychaluk, 2023)
+skills      eight actions rated as attacker x defender rates (after Holmes, McHale and Zychaluk, 2023).
+            sk_ is attack minus defense and feeds the win model. at_ and df_ keep the two apart for the method model
 career      win-loss rating over every promotion ESPN covers, not only the UFC
 pre_ufc     the record each fighter brought into the UFC
 
@@ -22,6 +23,7 @@ ACTIONS = {"ss": (60, 3), "sg": (30, 6), "dmg": (2, 3), "ko": (2, 3), "td": (4, 
            "sub": (2, 3), "sw": (2, 3)}
 SINCE, CORNERS_FROM = "2005-01-01", "2010-03-21"  # before March 2010 the source lists the winner first
 SK = [f"sk_{a}" for a in ACTIONS]
+SIDES = [f"{s}_{a}" for s in ("at", "df") for a in ACTIONS]  # high df_ = allows more than average
 CAREER = ["abt", "abtopp"]
 PRE = ["prepct", "prepct_z", "prew", "prew_z", "prel_z", "major_z", "totfights"]
 MAJOR = {"bellator", "strikeforce", "wec", "pride", "lfa", "cage-warriors", "ksw", "invicta-fc", "rizin", "one",
@@ -124,7 +126,8 @@ class Skills:
                 r = x * mu[C]
                 off = (k + yi) / (k + np.bincount(I, r * dfn[J], n))
                 dfn = (k + yj) / (k + np.bincount(J, r * off[I], n))
-            out[f"sk_{a}"] = np.log(off) - np.log(dfn)
+            out[f"at_{a}"], out[f"df_{a}"] = np.log(off), np.log(dfn)
+            out[f"sk_{a}"] = out[f"at_{a}"] - out[f"df_{a}"]
         return pd.DataFrame(out, index=self.ids)
 
 
@@ -221,7 +224,7 @@ def _pair(df, a, b, cols):
         df[f"diff_{c}"] = df[f"a_{c}"] - df[f"b_{c}"]
 
 
-COLUMNS = PM + CAREER + SK + PRE
+COLUMNS = PM + CAREER + SK + SIDES + PRE
 
 
 def pair(a: pd.DataFrame, b: pd.DataFrame, index) -> pd.DataFrame:
@@ -284,6 +287,6 @@ class Current:
 
     def of(self, fid: str, ufc_fights: int) -> pd.DataFrame:
         r = self.table.reindex([fid])
-        r[PM + SK] = r[PM + SK].fillna(0)  # no UFC fights yet: an average fighter
+        r[PM + SK + SIDES] = r[PM + SK + SIDES].fillna(0)  # no UFC fights yet: an average fighter
         p = pre_features(self.pre, [fid], [ufc_fights]).set_index(r.index)
         return pd.concat([r, p], axis=1)[COLUMNS]

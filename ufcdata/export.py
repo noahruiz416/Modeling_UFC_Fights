@@ -16,7 +16,7 @@ SHOWN = ["sig_landed_per_min", "sig_absorbed_per_min", "sig_accuracy", "sig_defe
 COUNTS = ["ufc_wins", "ko_wins", "sub_wins", "elo"]
 STATS = list(dict.fromkeys(
     [f for f in model.FEATURES if f not in DATED | BIO and f not in model.CORNER]
-    + [f for f in model.METHOD_SIDE if not f.endswith("_share")] + COUNTS + SHOWN))
+    + model.METHOD_SIDE + COUNTS + SHOWN))
 
 
 def _num(x, digits=4):

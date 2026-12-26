@@ -28,6 +28,8 @@ def test_swapping_fighters_flips_the_answer():
         np.testing.assert_allclose(p[f"a_{k}"], q[f"b_{k}"])
     sides = p[[f"{s}_{k}" for s in "ab" for k in model.METHODS]]
     np.testing.assert_allclose(sides.sum(axis=1), 1)
+    np.testing.assert_allclose(p[[f"a_{k}" for k in model.METHODS]].sum(axis=1), p.a_win)
+    np.testing.assert_allclose(p.distance, q.distance)
 
 
 @needs_data
@@ -46,7 +48,7 @@ def test_browser_model_matches_python():
       const [m]=j('model.json'),F=Object.fromEntries(j('fighters.json').map(f=>[f.id,f]));let n=0,worst=0;
       for(const c of j('cards.json'))for(const f of c.fights){const d=toDay(c.date);
         const r=predict(m,F[f.a_id],F[f.b_id],{dayA:d,dayB:d,limit:f.limit,womens:f.womens,rounds:f.rounds,red:1,top:f.top});
-        n++;worst=Math.max(worst,Math.abs(r.p-f.p),...r.how.map((v,i)=>Math.abs(v-f.how[i])));}
+        n++;worst=Math.max(worst,Math.abs(r.p-f.p),...r.how.map((v,i)=>Math.abs(v-f.how[i])),Math.abs(r.distance-f.how[2]-f.how[5]));}
       console.log(JSON.stringify({n,worst}))"""
     out = json.loads(subprocess.run(["node", "-e", js, str(APP)], capture_output=True, text=True,
                                     check=True).stdout)
