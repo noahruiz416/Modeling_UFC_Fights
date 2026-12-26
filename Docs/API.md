@@ -85,10 +85,10 @@ Everything is in one SQLite file, `data/ufc.db`. You can open it with any SQLite
 
 A few rules keep the record honest:
  - A prediction is never edited. Only the result is added.
- - A prediction made after the fight is closed and not counted.
+ - A prediction made after the fight is closed and not counted. If a fight had no start time, this includes the day of the fight.
  - If a fight was predicted several times, only the last one before the fight counts.
- - Predictions with a result cannot be deleted, and neither can the automatic ones for upcoming cards.
- - Picks lock when the card starts.
+ - Predictions cannot be deleted once the fight has started, and neither can the automatic ones for upcoming cards.
+ - Picks lock when the card starts. If a fight had no start time, a pick made on the day of the fight or later is not counted.
 
 ## Putting It Online
 By default it only answers your own computer. To open it to others, set a key first:
@@ -102,7 +102,7 @@ Anyone with the key can see and change everything, so this is made for one perso
 | Setting | What it does |
 |---|---|
 | `UFC_API_KEY` | The key |
-| `UFC_CORS` | Other websites allowed to call the API from a browser, such as `https://my-app.com`, separated by commas |
+| `UFC_CORS` | Other websites allowed to call the API from a browser, such as `https://my-app.com`, separated by commas. Others are refused |
 | `UFC_DB` | Where the database file is. The default is `data/ufc.db` |
 | `UFC_UPDATE_HOURS` | Same as `--update-hours` |
 

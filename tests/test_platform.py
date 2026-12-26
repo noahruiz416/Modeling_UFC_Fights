@@ -1,11 +1,14 @@
+import asyncio
 import json
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 
-from ufcdata import db, export, ledger, service, store
+from ufcdata import api, db, export, ledger, service, store
 from ufcdata.api import app
 
 SOON = pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=5)
@@ -131,7 +134,6 @@ def test_fighter_page_and_failed_update(client, monkeypatch):
 
 
 def test_key_locks_everything_but_the_page(client, monkeypatch):
-    from ufcdata import api
     monkeypatch.setattr(api, "KEY", "secret")
     assert client.get("/").status_code == client.get("/v1/health").status_code == 200
     assert client.get("/v1/record").status_code == client.get("/fights").status_code == 401
@@ -325,3 +327,24 @@ def test_an_interrupted_write_keeps_the_old_app_file(tmp_path):
     with pytest.raises(UnicodeEncodeError):
         export._lines(tmp_path / "cards.json", ["x" * 100000, "\ud800"])
     assert json.loads((tmp_path / "cards.json").read_text()) == [1]
+
+
+def test_host_header_cannot_pass_for_an_open_page(monkeypatch):
+    monkeypatch.setattr(api, "KEY", "secret")
+
+    class Fooled(Request):
+        url = SimpleNamespace(path="/web//v1/record")  # what older versions of Starlette make of "Host: x/web/"
+
+    async def inside(r):
+        return "let in"
+    r = Fooled({"type": "http", "method": "GET", "path": "/v1/record", "query_string": b"", "headers": [(b"host", b"x/web/")]})
+    assert asyncio.run(api.check_key(r, inside)).status_code == 401
+
+
+def test_a_negative_schedule_does_not_run_nonstop(raw_dir, monkeypatch):
+    monkeypatch.setattr(service, "schedule", lambda *a: pytest.fail("scheduled"))
+    monkeypatch.setattr(store, "DATA_DIR", raw_dir)
+    monkeypatch.setenv("UFC_DB", str(raw_dir / "ufc.db"))
+    monkeypatch.setenv("UFC_UPDATE_HOURS", "-1")
+    with TestClient(app) as c:
+        assert c.get("/v1/health").status_code == 200

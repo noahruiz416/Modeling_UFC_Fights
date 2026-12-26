@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
     st.ratings  # slow the first time, so not on someone's first request
     db.sync(st, app.state.live.kinds)
     hours = float(os.environ.get("UFC_UPDATE_HOURS") or 0)
-    stop = service.schedule(app, hours) if hours else None
+    stop = service.schedule(app, hours) if hours > 0 else None
     yield
     if stop:
         stop.set()
@@ -49,7 +49,7 @@ ORIGINS = [o.strip() for o in os.environ.get("UFC_CORS", "").split(",") if o.str
 @app.middleware("http")
 async def check_key(request: Request, call_next):
     """With UFC_API_KEY set, every call needs it, as X-API-Key or as a bearer token. Without one, other websites can't change anything."""
-    path, origin = request.url.path, request.headers.get("origin")
+    path, origin = request.scope["path"], request.headers.get("origin")
     if not KEY and origin and request.method not in ("GET", "HEAD", "OPTIONS") and not {origin, "*"} & set(ORIGINS) \
             and origin.split("//")[-1] != request.headers.get("host"):
         return JSONResponse({"detail": {"message": "Another website can't do this. Add it to UFC_CORS to allow it."}}, 403)
