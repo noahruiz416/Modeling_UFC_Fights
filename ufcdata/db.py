@@ -96,7 +96,7 @@ def add_prediction(c, row: dict) -> tuple[str, bool]:
     """Save a prediction. Asking the same thing twice returns the first row instead of a copy."""
     last = c.execute("SELECT * FROM predictions WHERE a_id = ? AND b_id = ? AND source = 'asked' AND outcome IS NULL "
                      "ORDER BY made_at DESC, rowid DESC LIMIT 1", (row["a_id"], row["b_id"])).fetchone()
-    if last and all(last[k] == row.get(k) for k in ("a_win", "options", "model_id", "app", "cid")):
+    if last and all(last[k] == row.get(k) for k in ("a_win", "options", "model_id", "app", "cid", "starts", "a_odds", "b_odds")):
         return last["id"], False
     i = new_id()
     insert(c, "predictions", {"id": i, "made_at": now(), "source": "asked", **row})

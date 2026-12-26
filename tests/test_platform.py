@@ -197,3 +197,58 @@ def test_draws_and_swapped_corners(client):
     saved("2024-06-01T15:00:00+00:00", known="2024-05-04")
     assert outcomes(("2024-05-04", "al"), ("2024-07-04", None))[-1] == "none"
     assert client.get("/v1/record").json()["all"]["fights"] == 1
+
+
+def test_picks_made_after_the_fight_do_not_count(client):
+    i, j = saved("2024-05-01T15:00:00+00:00"), saved("2024-05-01T16:00:00+00:00")
+    for x in (i, j):
+        assert client.post("/v1/picks", json={"prediction_id": x, "side": "a", "stake": 10, "odds": 2}).status_code == 200
+    with db.connect() as c:
+        c.execute("UPDATE picks SET made_at = '2024-05-02T00:00:00+00:00' WHERE prediction_id = ?", (i,))
+    outcomes(("2024-05-04", "al"))
+    assert client.get(f"/v1/predictions/{i}").json()["pick"]["profit"] == 10
+    late = client.get(f"/v1/predictions/{j}").json()["pick"]
+    assert late["correct"] is None and late["profit"] is None
+    k = client.get("/v1/record").json()["picks"]
+    assert (k["made"], k["graded"], k["right"], k["bets"], k["profit"]) == (2, 1, 1, 1, 10)
+
+
+def test_a_fight_counts_once_for_picks_too(client):
+    for hour, side in ((10, "b"), (11, "b"), (12, "a")):
+        i = saved(f"2024-05-01T{hour}:00:00+00:00")
+        client.post("/v1/picks", json={"prediction_id": i, "side": side})
+        with db.connect() as c:
+            c.execute("UPDATE picks SET made_at = ? WHERE prediction_id = ?", (f"2024-05-01T{hour}:00:00+00:00", i))
+    outcomes(("2024-05-04", "al"))
+    k = client.get("/v1/record").json()["picks"]
+    assert (k["graded"], k["right"], k["model_right"]) == (1, 1, 1)
+
+
+def test_moved_card_moves_the_lock_and_saves_again(client):
+    first = client.post("/v1/predictions", json={"cid": "77"}).json()["id"]
+    card, f = app.state.live.by_cid["77"]
+    later = SOON + pd.Timedelta(days=9)
+    app.state.live.by_cid["77"] = ({**card, "date": str(later.date()), "start": later.isoformat()}, f)
+    with db.connect() as c:
+        c.execute("UPDATE predictions SET starts = '2020-01-01T00:00Z', made_at = '2019-12-01T00:00:00+00:00'")
+    assert client.post("/v1/picks", json={"prediction_id": first, "side": "a"}).status_code == 409
+    saved("2019-12-02T00:00:00+00:00", source="card", cid="77", starts=later.isoformat())
+    assert client.post("/v1/picks", json={"prediction_id": first, "side": "a"}).status_code == 200  # it was put off, so it is open
+    r = client.post("/v1/predictions", json={"cid": "77"}).json()
+    assert r["new"] and client.get(f"/v1/predictions/{r['id']}").json()["starts"] == later.isoformat()
+
+
+def test_a_started_fight_cannot_be_deleted_but_a_called_off_one_can(client):
+    past = pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=3)
+    started = saved((past - pd.Timedelta(days=1)).isoformat(), starts=past.isoformat(), day=str(past.date()))
+    called_off = saved("2020-01-01T00:00:00+00:00", starts="2020-01-15T22:00Z", day="2020-01-15")  # results go through March 2020
+    assert client.delete(f"/v1/predictions/{started}").status_code == 409
+    assert client.delete(f"/v1/predictions/{called_off}").status_code == 204
+
+
+def test_yesterdays_card_is_not_a_booking(client):
+    card, f = app.state.live.by_cid["77"]
+    app.state.live.by_cid["77"] = ({**card, "date": "2026-01-01", "start": "2026-01-01T22:00Z"}, f)
+    assert client.post("/v1/predictions", json={"cid": "77"}).status_code == 404
+    i = ask(client).json()["id"]
+    assert client.get(f"/v1/predictions/{i}").json()["starts"] is None
