@@ -137,7 +137,7 @@ In total, 27 of the 41 matched. That figure flatters the method, because we had 
 
 The claims in the abstract hold. Nurmagomedov ranks above 99% of fighters for takedowns, time in control and ground strikes. Ngannou ranks above 99% for knockout wins.
 
-The misses mostly make sense too. Five of the eight fighters known as knockout artists landed with the brawlers, because they throw more and take longer. Maia is famous for submissions, but his numbers show a man who takes opponents down and holds them there. Velasquez wrestled like a mauler and finished like a knockout artist, and the finishing won out.
+The misses mostly make sense too. Five of the eight fighters known as knockout artists landed with the brawlers, mostly because they throw more or take longer to finish. Maia is famous for submissions, but his numbers show a man who takes opponents down and holds them there. Velasquez wrestled like a mauler and finished like a knockout artist, and the finishing won out.
 
 ### 3.4 How real are the groups?
 
@@ -197,7 +197,7 @@ When the archetype changed a pick, the new pick was right about half the time, w
 
 ### 4.2 Earlier style groups
 
-Before the archetypes we tried a narrower grouping. It used 12 rates that say how a fighter fights but not how they win, and it gave three groups: distance strikers, clinch fighters and wrestlers. A four-group version was nearly as stable. These went through the full two-stage test, in several forms:
+Before the archetypes we tried a narrower grouping. It used 12 rates that say how a fighter fights but not how they win, and it gave three groups: distance strikers, clinch fighters and wrestlers. A four-group version was less stable but still usable. These went through the full two-stage test, in several forms:
 
 - **Group label.** Each fighter’s group enters as an input, so the model can learn that members of one group do slightly better or worse than their ratings suggest.
 - **Group matchup.** The pair of groups enters instead, so the model can learn that strikers struggle with clinch fighters in particular.
