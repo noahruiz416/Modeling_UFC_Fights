@@ -1,4 +1,4 @@
-"""Run the V.1 CatBoost model and the V.2 model on the same fights.
+"""Run the V.1 CatBoost model, V.2 and V.3 on the same fights.
 
     git clone https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model ../v1
     pip install catboost
@@ -43,15 +43,15 @@ rb["R_losses"] = [losses[k] for k in zip(rb.index, red_id)]
 rb["B_losses"] = [losses[k] for k in zip(rb.index, blue_id)]
 p1 = v1.predict_proba(rb[v1.feature_names_].fillna(0))[:, 1]
 
-#V.2 retrained with the same cutoff
+#V.2 and V.3 retrained with the same cutoff
 mf = tables["model_fights"].set_index("fight_id")
 test = mf.loc[rb.index]
-out = model.predict(model.train(mf, CUTOFF), test)
-p2 = np.where(test.a_id == red_id, out.a_win, out.b_win)
+p2, p3 = (np.where(test.a_id == red_id, out.a_win, out.b_win) for out in
+          (model.predict(model.train(mf, CUTOFF, spec), test) for spec in (model.V2, model.V3)))
 
 print(f"{len(y)} fights, {rb.date.min().date()} to {rb.date.max().date()}")
 print(f"always Red  accuracy {y.mean():.3f}")
-for name, p in (("V.1", p1), ("V.2", p2)):
+for name, p in (("V.1", p1), ("V.2", p2), ("V.3", p3)):
     p = np.clip(p, 1e-6, 1 - 1e-6)
     print(f"{name}         accuracy {((p > .5) == y).mean():.3f}  "
           f"log loss {-np.log(np.where(y, p, 1 - p)).mean():.3f}  picked Red {(p > .5).mean():.0%}")

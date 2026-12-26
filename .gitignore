@@ -1,4 +1,5 @@
-data/
+data/*
+!data/espn/
 __pycache__/
 *.egg-info/
 .venv/

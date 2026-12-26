@@ -19,11 +19,14 @@ function inputs(model, f, day) {
   return v;
 }
 
-function predict(model, fa, fb, { dayA, dayB, limit, womens, rounds }) {
+// red: 1 if the first fighter has the red corner, -1 if the second does, 0 if unknown.
+function predict(model, fa, fb, { dayA, dayB, limit, womens, rounds, red = 0, top = false }) {
   const a = inputs(model, fa, dayA), b = inputs(model, fb, dayB);
+  const debut = a.ufc_wins + fa.rec[1] + fa.rec[2] === 0 || b.ufc_wins + fb.rec[1] + fb.rec[2] === 0;
+  const corner = { red, red_debut: debut ? red : 0, red_main: top ? red : 0 };
   const part = {};
   model.features.forEach((k, i) => {
-    part[k] = a[k] === null || b[k] === null ? 0 : (a[k] - b[k]) * model.coef[i];
+    part[k] = k in corner ? corner[k] * model.coef[i] : a[k] === null || b[k] === null ? 0 : (a[k] - b[k]) * model.coef[i];
   });
   const why = {};
   let z = 0;

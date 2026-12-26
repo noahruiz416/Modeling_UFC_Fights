@@ -165,6 +165,7 @@ def predict(request: Request, a: str, b: str,
                                   "Lightweight", "Welterweight", "Middleweight",
                                   "Light Heavyweight", "Heavyweight"] | None = None,
             womens: bool = False, rounds: int = Query(3, ge=1, le=5),
+            red: Literal["a", "b"] | None = Query(None, description="Who has the red corner, if known"),
             date: Date | None = Query(None, description="Fight date; defaults to today")):
     """Chance of each fighter winning and of each method. The why_ values are log-odds for a."""
     st = request.app.state.store
@@ -173,7 +174,7 @@ def predict(request: Request, a: str, b: str,
         raise HTTPException(422, "a and b are the same fighter")
     try:
         p = st.predict(ia, ib, pd.Timestamp(date or Date.today()),
-                       WEIGHT_LIMITS.get(weight_class), womens, rounds)
+                       WEIGHT_LIMITS.get(weight_class), womens, rounds, red)
     except ValueError as e:
         raise HTTPException(422, str(e))
     return {"a": st.bios[ia]["name"], "b": st.bios[ib]["name"],

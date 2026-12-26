@@ -1,7 +1,7 @@
 """Win and method predictions from the model_fights table.
 
 Win: logistic regression on a-minus-b differences with no intercept, so swapping the fighters
-exactly flips the answer. Method: multinomial regression on KO/TKO, submission or decision, given
+(and the corners) exactly flips the answer. Method: multinomial regression on KO/TKO, submission or decision, given
 who wins. Both are stored as plain numbers so the web app can run them without Python.
 """
 import warnings
@@ -10,10 +10,12 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
+from . import ratings
+
 # scikit-learn 1.10+ warns that C will become alpha in 1.14; pyproject.toml pins below that.
 warnings.filterwarnings("ignore", message="'C' was deprecated", category=FutureWarning)
 
-GROUPS = {
+V2_GROUPS = {
     "Record and rating": ["rating", "opp_rating", "form", "win_pct_s", "log_fights", "streak",
                           "ufc_losses", "title_fights"],
     "Striking": ["adj_strike", "strike_margin", "sig_rate_s", "sig_absorbed_s", "sig_acc_s",
@@ -23,6 +25,20 @@ GROUPS = {
     "Size and stance": ["reach_in", "height_in", "southpaw"],
     "Chin and layoff": ["kd_against_s", "ko_losses", "recent_ko_loss", "long_layoff"],
 }
+NEW = {  # what V.3 adds to each group
+    "Record and rating": ["pm_bt", "pm_bt_fast"],
+    "Striking": [f"pm_{k}_{s}" for k in ("sig", "kd", "head") for s in ("off", "def")]
+                + ["sk_ss", "sk_sg", "sk_dmg", "sk_ko"],
+    "Grappling": [f"pm_{k}_{s}" for k in ("td", "ctrl", "subs") for s in ("off", "def")]
+                 + ["sk_td", "sk_ct", "sk_sub", "sk_sw"],
+}
+GROUPS = {g: c + NEW.get(g, []) for g, c in V2_GROUPS.items()} | {
+    "Career outside the UFC": ratings.CAREER + ratings.PRE,
+    "Red corner": ["red", "red_debut", "red_main"],
+}
+CORNER = GROUPS["Red corner"]  # already signed towards a, so these have no diff_ column
+V2 = {"groups": V2_GROUPS, "C": 0.005}
+V3 = {"groups": GROUPS, "C": 0.01}
 FEATURES = [f for g in GROUPS.values() for f in g]
 METHODS = ["KO/TKO", "Submission", "Decision"]
 METHOD_SIDE = ["kd_rate_s", "kd_against_s", "sig_rate_s", "sig_absorbed_s", "td_rate_s",
@@ -53,16 +69,22 @@ def method_inputs(df: pd.DataFrame, a_wins) -> pd.DataFrame:
     return out[METHOD_FEATURES].astype(float)
 
 
-def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None) -> dict:
+def columns(features: list[str]) -> list[str]:
+    return [f if f in CORNER else f"diff_{f}" for f in features]
+
+
+def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None, spec: dict = V3) -> dict:
     """Fit on fights before as_of (default: everything)."""
+    names = [f for g in spec["groups"].values() for f in g]
     df = df[df.date >= TRAIN_FROM]
     as_of = as_of or df.date.max() + pd.Timedelta(days=1)
     df = df[df.date < as_of]
     weight = 0.5 ** ((as_of - df.date).dt.days / 365.25 / HALF_LIFE_YEARS)
 
-    X = df[[f"diff_{f}" for f in FEATURES]].astype(float).fillna(0).to_numpy()
+    X = df[columns(names)].astype(float).fillna(0).to_numpy()
     scale = X.std(axis=0)
-    win = LogisticRegression(C=0.005, fit_intercept=False, max_iter=3000)
+    scale[scale == 0] = 1
+    win = LogisticRegression(C=spec["C"], fit_intercept=False, max_iter=3000)
     win.fit(X / scale, df.target_a_win, sample_weight=weight)
 
     k = df.target_method.isin(METHODS)
@@ -72,7 +94,8 @@ def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None) -> dict:
     how.fit((M - mean) / sd, df.target_method[k], sample_weight=weight[k])
     order = [list(how.classes_).index(m) for m in METHODS]
     return {
-        "features": FEATURES, "coef": (win.coef_[0] / scale).tolist(), "groups": GROUPS,
+        "features": names, "coef": (win.coef_[0] / scale).tolist(), "groups": spec["groups"],
+        "corner": [f for f in names if f in CORNER],
         "methods": METHODS, "method_features": METHOD_FEATURES,
         "method_mean": mean.tolist(), "method_sd": sd.tolist(),
         "method_coef": how.coef_[order].tolist(),
@@ -83,7 +106,7 @@ def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None) -> dict:
 
 def predict(m: dict, df: pd.DataFrame) -> pd.DataFrame:
     """Win chance for a, chance of each method for each fighter, and what drove the pick."""
-    X = df[[f"diff_{f}" for f in m["features"]]].astype(float).fillna(0).to_numpy()
+    X = df[columns(m["features"])].astype(float).fillna(0).to_numpy()
     parts = X * np.array(m["coef"])
     p = 1 / (1 + np.exp(-parts.sum(axis=1)))
     out = pd.DataFrame({"a_win": p, "b_win": 1 - p}, index=df.index)
@@ -99,10 +122,10 @@ def predict(m: dict, df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def backtest(df: pd.DataFrame, first_year: int = 2019) -> pd.DataFrame:
+def backtest(df: pd.DataFrame, first_year: int = 2019, spec: dict = V3) -> pd.DataFrame:
     """Predict each year with a model that has only seen earlier years."""
     out = []
     for year in range(first_year, df.date.dt.year.max() + 1):
         test = df[df.date.dt.year == year]
-        out.append(test.join(predict(train(df, pd.Timestamp(f"{year}-01-01")), test)))
+        out.append(test.join(predict(train(df, pd.Timestamp(f"{year}-01-01"), spec), test)))
     return pd.concat(out)

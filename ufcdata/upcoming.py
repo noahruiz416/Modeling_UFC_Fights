@@ -1,31 +1,42 @@
 """Announced UFC cards from ESPN's public scoreboard feed."""
 import pandas as pd
-import requests
 
+from . import espn
 from .clean import WEIGHT_LIMITS
 
-URL = "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard"
 
-
-def fetch(days: int = 90) -> list[dict]:
-    today = pd.Timestamp.today().normalize()
-    span = f"{today:%Y%m%d}-{today + pd.Timedelta(days=days):%Y%m%d}"
-    resp = requests.get(URL, params={"dates": span}, timeout=30)
-    resp.raise_for_status()
-    cards = []
-    for ev in resp.json().get("events", []):
+def cards(events: list[dict]) -> list[dict]:
+    """Cards that have not finished, main event first. In every fight a has the red corner."""
+    out = []
+    for ev in events:
+        if ev["status"]["type"].get("completed") or espn.side_show(ev["name"]):
+            continue
         fights = []
         for c in ev["competitions"]:
-            names = [x["athlete"]["displayName"] for x in c["competitors"]]
-            wc = c.get("type", {}).get("abbreviation") or ""
-            if len(names) != 2 or any("TBA" in n for n in names):
+            k = sorted(c.get("competitors", []), key=lambda x: x.get("order", 0))
+            names = [x["athlete"].get("displayName", "TBA") for x in k]
+            if len(k) != 2 or any("TBA" in n for n in names):
                 continue
+            wc = c.get("type", {}).get("abbreviation") or ""
             womens, cls = wc.startswith("W "), wc.removeprefix("W ")
-            fights.append({"a": names[0], "b": names[1], "womens": womens,
-                           "weight_class": cls, "limit": WEIGHT_LIMITS.get(cls),
+            fights.append({"cid": c["id"], "a": names[0], "b": names[1], "a_espn": k[0]["id"], "b_espn": k[1]["id"],
+                           "womens": womens, "weight_class": cls, "limit": WEIGHT_LIMITS.get(cls),
                            "rounds": c.get("format", {}).get("regulation", {}).get("periods", 3)})
-        if fights and not ev["status"]["type"].get("completed"):
-            # Main event is listed last. Feed times are UTC; the card's date is the US evening.
-            date = (pd.Timestamp(ev["date"]) - pd.Timedelta(hours=5)).date()
-            cards.append({"event": ev["name"], "date": str(date), "fights": fights[::-1]})
-    return cards
+        if fights:
+            fights = fights[::-1]  # the feed lists the main event last
+            for i, f in enumerate(fights):
+                f["top"] = i < 2
+            out.append({"event": ev["name"], "date": str(espn.day(ev["date"]).date()), "start": ev["date"],
+                        "fights": fights})
+    return out
+
+
+def results(events: list[dict]) -> pd.DataFrame:
+    """Finished UFC fights: which ESPN athlete won, or null for a draw or no contest."""
+    rows = []
+    for ev in events:
+        for c in ev["competitions"] if not espn.side_show(ev["name"]) else []:
+            if c["status"]["type"].get("completed") and len(c.get("competitors", [])) == 2:
+                won = [k["id"] for k in c["competitors"] if k.get("winner") is True]
+                rows.append([c["id"], str(espn.day(ev["date"]).date()), won[0] if len(won) == 1 else None])
+    return pd.DataFrame(rows, columns=["cid", "date", "winner"])

@@ -84,9 +84,9 @@ def test_api(client):
     assert client.get("/datasets/secrets").status_code == 422
 
 
-def test_matchup_matches_training_columns(client, built):
+def test_matchup_matches_training_columns(client):
     m = client.get("/matchup", params={"a": "al", "b": "bo", "date": "2020-06-01"}).json()
-    cols = {c for c in built[2] if c.startswith(("a_", "b_", "diff_"))}
+    cols = {c for c in client.app.state.store.tables["model_fights"] if c.startswith(("a_", "b_", "diff_"))}
     assert set(m["features"]) == cols - {"a_id", "a_name", "b_id", "b_name"}
     past = client.get("/matchup", params={"a": "al", "b": "bo", "date": "2020-01-15"})
     assert past.status_code == 422

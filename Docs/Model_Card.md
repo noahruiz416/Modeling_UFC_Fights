@@ -1,4 +1,4 @@
-# Model card for UFC Fight Prediction Model V.2
+# Model card for UFC Fight Prediction Model V.3
 
 Sections and prompts from the [model cards paper](https://arxiv.org/abs/1810.03993), v2.
 
@@ -21,19 +21,20 @@ Jump to section:
   12/26/26
 
 - Model version:
-  - 2.0
+  - 3.0
 
 - Final Model type:
   - Logistic Regression
 
 - Information about training algorithms, parameters, fairness constraints or other applied approaches, and features:
-  - The model takes in 28 features, and each one is the difference between the two fighters
-  - Features cover record, quality of opponents, striking, grappling, age, reach, height, stance, knockout losses and time off
-  - There is no intercept, so if you swap the two fighters the percentages swap as well
+  - The model takes in 63 features. 60 of them are the difference between the two fighters and 3 are for the red corner
+  - It keeps the 28 features from V.2, which cover record, quality of opponents, striking, grappling, age, reach, height, stance, knockout losses and time off
+  - The new features are ratings adjusted for each opponent, a career rating that includes other promotions, the record before the UFC and the red corner
+  - There is no intercept, so if you swap the two fighters and their corners the percentages swap as well
   - A second model predicts how the fight ends: knockout, submission or decision
 
 - Paper or other resource for more information:
-  - Code: [ufcdata/model.py](../ufcdata/model.py)
+  - Code: [ufcdata/model.py](../ufcdata/model.py) and [ufcdata/ratings.py](../ufcdata/ratings.py)
   - Original model card: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model/blob/main/Docs/Model_Card.md
 
 - Where to send questions or comments about the model:
@@ -49,7 +50,7 @@ Jump to section:
 - UFC Fight Fans
 
 ### Out-of-scope use cases
-- Using the model to make bets on fights. The model has not been compared to betting odds
+- Using the model to make bets on fights. The betting odds are more accurate than the model
 - Predicting fights between fighters who have never fought in the UFC
 
 ## Factors
@@ -57,7 +58,7 @@ Jump to section:
 ### Relevant factors
 - The final model was trained on 8,452 fights, from January 2005 to December 12, 2026
 - Recent fights count more. The weight of a fight is cut in half every 8 years
-- Records and ratings use a fighters full UFC history, including fights before 2005
+- Records and ratings use a fighters full history, including fights before 2005
 
 ## Metrics
 - Accuracy
@@ -69,12 +70,13 @@ Jump to section:
 
 ### Approaches to uncertainty and variability
 - To test the model, each year was predicted by a model that was only trained on earlier years
-- The features and settings were picked based on 2019 to 2022, so the results below are from 2023 and on
+- The features and settings were picked based on 2017 to 2022, so the results below are from 2023 and on
 
 ## Training Data
 
 ### Datasets
 - https://github.com/Greco1899/scrape_ufc_stats
+- ESPN, for around 57,000 fights outside the regular UFC cards
 
 ### Preprocessing
 - Before March 21, 2010 the source always lists the winner first, so the order of the fighters is randomized
@@ -86,23 +88,34 @@ Jump to section:
 
 ### Unitary results:
 - Results on 2,069 fights from 2023 to 2026:
-  - Accuracy: .647
-  - Log Loss: .634
+
+| | V.3 | V.2 |
+|---|---|---|
+| Accuracy | .663 | .647 |
+| Log Loss | .618 | .634 |
+
+### Compared to betting odds:
+- Results on the 1,788 fights that have odds:
+
+| | Betting odds | V.3 | V.2 |
+|---|---|---|---|
+| Accuracy | .696 | .669 | .650 |
+| Log Loss | .592 | .613 | .631 |
 
 ### Results by type of fight:
-- Both fighters have fought in the UFC before: .658 accuracy
-- At least one fighter is making their debut: .601 accuracy
+- Both fighters have fought in the UFC before: .671 accuracy
+- At least one fighter is making their debut: .631 accuracy
 
 ### Results by confidence:
 
 | Model gave its pick | Pick actually won | Fights |
 |---|---|---|
-| 52% | 54% | 506 |
-| 58% | 61% | 492 |
-| 62% | 65% | 393 |
-| 67% | 71% | 298 |
-| 72% | 77% | 204 |
-| 79% | 82% | 168 |
+| 52% | 54% | 365 |
+| 57% | 59% | 382 |
+| 62% | 65% | 367 |
+| 67% | 68% | 335 |
+| 74% | 76% | 440 |
+| 85% | 83% | 180 |
 
 ## Ethical considerations
 
@@ -114,6 +127,7 @@ Jump to section:
 - The model favors younger fighters with a longer reach, so it may underrate older fighters who continue to win
 
 ## Caveats and recommendations
-- The model does not know about fights outside of the UFC, injuries, short notice changes or missed weight
+- The model does not know about injuries, short notice changes, missed weight or training camps
 - I designed the features after the test fights had already happened. Because of this the first real test will be the card on January 16, 2027
-- Moving forward I recommend adding records from other promotions and comparing the model to closing betting odds
+- When the model and the betting odds are 15 points or more apart, the odds have been the better guess
+- ESPN is missing records for some older fighters, so their record before the UFC is left blank

@@ -20,6 +20,7 @@ def test_swapping_fighters_flips_the_answer():
     m, x = model.train(df), df.tail(300)
     flip = x.rename(columns=lambda c: "b" + c[1:] if c[:2] == "a_" else "a" + c[1:] if c[:2] == "b_" else c)
     diffs = [c for c in flip if c.startswith("diff_")]
+    diffs += model.CORNER
     flip[diffs] = -flip[diffs]
     p, q = model.predict(m, x), model.predict(m, flip)
     np.testing.assert_allclose(p.a_win, q.b_win)
@@ -44,7 +45,7 @@ def test_browser_model_matches_python():
       const j=f=>JSON.parse(require('fs').readFileSync(process.argv[1]+'/'+f));
       const [m]=j('model.json'),F=Object.fromEntries(j('fighters.json').map(f=>[f.id,f]));let n=0,worst=0;
       for(const c of j('cards.json'))for(const f of c.fights){const d=toDay(c.date);
-        const r=predict(m,F[f.a_id],F[f.b_id],{dayA:d,dayB:d,limit:f.limit,womens:f.womens,rounds:f.rounds});
+        const r=predict(m,F[f.a_id],F[f.b_id],{dayA:d,dayB:d,limit:f.limit,womens:f.womens,rounds:f.rounds,red:1,top:f.top});
         n++;worst=Math.max(worst,Math.abs(r.p-f.p),...r.how.map((v,i)=>Math.abs(v-f.how[i])));}
       console.log(JSON.stringify({n,worst}))"""
     out = json.loads(subprocess.run(["node", "-e", js, str(APP)], capture_output=True, text=True,

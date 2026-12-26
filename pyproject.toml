@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ufcdata"
-version = "0.1.0"
-description = "UFC fight data: download, clean, leak-free features, and a local REST API"
+version = "0.3.0"
+description = "UFC fight data: download, clean, features, predictions, and a local REST API"
 requires-python = ">=3.10"
 dependencies = ["pandas>=2.2", "pyarrow", "requests", "fastapi", "uvicorn", "scikit-learn<1.14"]
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import clean, features, model, redblue, source
+from . import clean, espn, features, model, ratings, redblue, source
 
 DATA_DIR = Path(os.environ.get("UFC_DATA_DIR", "data"))
 TABLES = ["events", "fighters", "fights", "rounds", "fighter_fights", "judge_scores",
@@ -15,20 +15,31 @@ TABLES = ["events", "fighters", "fights", "rounds", "fighter_fights", "judge_sco
 
 
 class Store:
-    def __init__(self, tables: dict, states: dict, bios: dict, hist: dict, report: dict):
+    def __init__(self, tables: dict, states: dict, bios: dict, hist: dict, report: dict,
+                 espn_tables: dict):
         self.tables, self.states, self.bios, self.report = tables, states, bios, report
-        self.hist = hist
+        self.hist, self.espn = hist, espn_tables
 
     @cached_property
     def model(self) -> dict:
         return model.train(self.tables["model_fights"])
 
-    def predict(self, a: str, b: str, date: pd.Timestamp, limit: float | None = None,
-                womens: bool = False, rounds: int = 3) -> dict:
+    @cached_property
+    def ratings(self) -> ratings.Current:
+        return ratings.Current(self.tables, self.espn, pd.Timestamp.today().normalize())
+
+    def predict_row(self, a: str, b: str, date: pd.Timestamp, limit: float | None = None,
+                    womens: bool = False, rounds: int = 3, red: str | None = None,
+                    top_two: bool = False) -> pd.DataFrame:
+        """red: which of the two has the red corner, 'a' or 'b'. Leave it out if you don't know."""
         row = self.matchup(a, b, date) | {"weight_limit_lbs": limit, "is_womens": womens,
                                           "scheduled_rounds": rounds}
         df = pd.DataFrame([row]).astype({"weight_limit_lbs": float})
-        return model.predict(self.model, df).iloc[0].to_dict()
+        debut = row["a_ufc_fights"] == 0 or row["b_ufc_fights"] == 0
+        return df.join(ratings.corner([{"a": 1, "b": -1}.get(red, 0)], debut, top_two, df.index))
+
+    def predict(self, *args, **kwargs) -> dict:
+        return model.predict(self.model, self.predict_row(*args, **kwargs)).iloc[0].to_dict()
 
     def _check_date(self, fid: str, last, date: pd.Timestamp) -> None:
         if last is not None and date <= last:
@@ -55,28 +66,42 @@ class Store:
         sa, sb = (self.states.get(x) or features.State() for x in (a, b))
         for fid, s in ((a, sa), (b, sb)):
             self._check_date(fid, s.last_date, date)
-        return features.pair_features(
+        row = features.pair_features(
             features.snapshot(sa, self.bios[a], date), features.snapshot(sb, self.bios[b], date),
             self.bios[a].get("stance"), self.bios[b].get("stance"))
+        both = [self.ratings.of(x, s.fights) for x, s in ((a, sa), (b, sb))]
+        return row | ratings.pair(*both, [0]).iloc[0].to_dict()
 
 
-def build(data_dir: Path = DATA_DIR, download: bool = True) -> Store:
+def build(data_dir: Path = DATA_DIR, download: bool = True, rate: bool = True,
+          refresh_ratings: bool | None = None) -> Store:
+    """Ratings take about a minute, so they are reused unless there is new data. rate=False skips them."""
+    refresh_ratings = download if refresh_ratings is None else refresh_ratings
     raw_dir, out = data_dir / "raw", data_dir / "processed"
     if download:
         source.download(raw_dir)
     tables, report = clean.clean(source.read_raw(raw_dir))
     tables["model_fights"], states, bios = features.build(tables)
     tables["red_blue"], hist = redblue.build(tables)
+    if not rate:
+        return Store(tables, states, bios, hist, report, None)
+    extra = espn.load(data_dir / "espn")
+    m, saved = tables["model_fights"], out / "ratings.parquet"
+    rated = pd.read_parquet(saved) if saved.exists() and not refresh_ratings else None
+    if rated is None or set(rated.fight_id) != set(m.fight_id[m.date >= ratings.SINCE]):
+        rated = ratings.build(m, tables, extra)
+    tables["ratings"] = rated
+    tables["model_fights"] = espn.add_market(m.merge(rated, on="fight_id", how="left"), extra)
     report["model_fights"] = len(tables["model_fights"])
     report["built_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     out.mkdir(parents=True, exist_ok=True)
-    for name in TABLES:
+    for name in [*TABLES, "ratings"]:
         for ext, write in (("parquet", tables[name].to_parquet), ("csv", tables[name].to_csv)):
             tmp = out / f"{name}.{ext}.tmp"
             write(tmp, index=False)
             os.replace(tmp, out / f"{name}.{ext}")
     (out / "report.json").write_text(json.dumps(report, indent=2))
-    return Store(tables, states, bios, hist, report)
+    return Store(tables, states, bios, hist, report, extra)
 
 
 def load(data_dir: Path = DATA_DIR) -> Store:
