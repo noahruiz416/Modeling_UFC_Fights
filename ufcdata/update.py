@@ -3,7 +3,7 @@ import json
 
 import pandas as pd
 
-from . import apps, espn, experiments, export, ledger, store, upcoming
+from . import apps, archetypes, db, espn, experiments, export, ledger, store, upcoming
 
 BACK, AHEAD = 45, 90  # days of cards to re-read each time
 
@@ -27,7 +27,8 @@ def fetch_espn(data_dir, today: pd.Timestamp, fights: pd.DataFrame) -> tuple[lis
     return events, report
 
 
-def run(download: bool = True) -> dict:
+def run(download: bool = True, on_store=None) -> dict:
+    """on_store is called with the new data once everything is saved."""
     now = pd.Timestamp.now(tz="UTC")
     today = (now - pd.Timedelta(hours=5)).tz_localize(None).normalize()
     base = store.build(download=download, rate=False)
@@ -45,5 +46,8 @@ def run(download: bool = True) -> dict:
         k = d[d[p].notna()]
         report[f"live_{p}"] = f"{((k[p] > .5) == (k.red_won == 1)).sum()} of {len(k)}"
     report["results_through"] = st.model["trained_through"]
+    report["database"] = db.sync(st, archetypes.describe(st.tables["fighter_fights"]))
+    if on_store:
+        on_store(st)
     print(json.dumps(report, indent=2))
     return report

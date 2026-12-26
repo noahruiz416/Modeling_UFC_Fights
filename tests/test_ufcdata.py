@@ -73,7 +73,7 @@ def client(raw_dir, monkeypatch):
 
 
 def test_api(client):
-    assert client.get("/").json()["fights"] == 4
+    assert client.get("/status").json()["fights"] == 4
     assert client.get("/fights", params={"fighter": "bo bat"}).json()["total"] == 3
     assert client.get("/fights", params={"title_fight": True}).json()["total"] == 1
     assert len(client.get("/fights/f4").json()["rounds"]) == 6
@@ -97,7 +97,7 @@ def test_failed_refresh_keeps_serving(client, monkeypatch):
         raise OSError("offline")
     monkeypatch.setattr(store.source, "download", boom)
     assert client.post("/refresh").status_code == 502
-    assert client.get("/").json()["fights"] == 4
+    assert client.get("/status").json()["fights"] == 4
 
 
 def test_one_sided_missing_bio_is_blanked_on_both_sides():

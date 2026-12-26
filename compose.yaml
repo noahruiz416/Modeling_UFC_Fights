@@ -1,0 +1,14 @@
+# UFC_API_KEY=pick-a-long-random-key docker compose up -d
+services:
+  ufc:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      UFC_API_KEY: ${UFC_API_KEY:?Set UFC_API_KEY first}
+      UFC_CORS: ${UFC_CORS:-}
+    volumes:  # what has to survive a rebuild: raw data and the database, the public record, the saved cards
+      - data:/srv/data
+      - ledger:/srv/ledger
+      - app:/srv/app
+volumes: {data: , ledger: , app: }

@@ -1,27 +1,64 @@
-"""Local REST API. Interactive docs at /docs."""
+"""The web server: the platform at /, the /v1 API and the raw data. Interactive docs at /docs."""
+import hmac
 import json
+import os
 import threading
 from contextlib import asynccontextmanager
 from datetime import date as Date
+from pathlib import Path
 from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from . import store
+from . import db, service, store
 from .clean import WEIGHT_LIMITS
 
 _refresh_lock = threading.Lock()
+WEB = Path(__file__).parent / "web"
+OPEN = ("/", "/v1/health", "/docs", "/openapi.json", "/favicon.ico")  # these work without a key
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.store = store.load(store.DATA_DIR)
+    st = store.load(store.DATA_DIR)
+    app.state.store, app.state.live, app.state.backtest = st, service.Live(st), service.backtest()
+    app.state.update = {"state": "idle"}
+    st.ratings  # slow the first time, so not on someone's first request
+    db.sync(st, app.state.live.kinds)
+    hours = float(os.environ.get("UFC_UPDATE_HOURS") or 0)
+    stop = service.schedule(app, hours) if hours else None
     yield
+    if stop:
+        stop.set()
 
 
-app = FastAPI(title="UFC fight data", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="UFC fight predictor", version="1.0.0", lifespan=lifespan,
+              description="Use /v1 for predictions, saved history and picks. The rest is the raw data.")
+KEY = os.environ.get("UFC_API_KEY", "")
+if not KEY:  # without a key, only answer to this computer's own names, so a web page can't reach in
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+
+
+@app.middleware("http")
+async def check_key(request: Request, call_next):
+    """With UFC_API_KEY set, every call needs it, as X-API-Key or as a bearer token."""
+    path = request.url.path
+    if KEY and request.method != "OPTIONS" and path not in OPEN and not path.startswith("/web/"):
+        sent = request.headers.get("x-api-key") or request.headers.get("authorization", "").removeprefix("Bearer ")
+        if not hmac.compare_digest(sent.encode(), KEY.encode()):
+            return JSONResponse({"detail": {"message": "Missing or wrong API key."}}, 401)
+    return await call_next(request)
+
+
+if ORIGINS := [o.strip() for o in os.environ.get("UFC_CORS", "").split(",") if o.strip()]:
+    app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.include_router(service.router)
+app.mount("/web", StaticFiles(directory=WEB), name="web")
 
 Limit = Query(50, ge=1, le=1000)
 Offset = Query(0, ge=0)
@@ -57,7 +94,12 @@ def _find_fighter(st, ref: str) -> str:
     return hits.iloc[0]["fighter_id"]
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(WEB / "index.html")
+
+
+@app.get("/status")
 def summary(request: Request):
     """Row counts, date range, and what the cleaner dropped or guessed."""
     return request.app.state.store.report
@@ -218,7 +260,11 @@ def refresh(request: Request):
     if not _refresh_lock.acquire(blocking=False):
         raise HTTPException(409, "A refresh is already running")
     try:
-        request.app.state.store = store.build(store.DATA_DIR)
+        st = store.build(store.DATA_DIR)
+        fresh = service.Live(st)
+        st.ratings
+        db.sync(st, fresh.kinds)
+        request.app.state.store, request.app.state.live = st, fresh
     except Exception as e:
         raise HTTPException(502, f"Refresh failed, still serving the previous data: {e}")
     finally:

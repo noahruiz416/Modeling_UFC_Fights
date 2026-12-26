@@ -90,6 +90,7 @@ def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None, spec: dict = V3) 
     k = df.target_method.isin(METHODS)
     M = method_inputs(df[k], df.target_a_win[k]).to_numpy()
     mean, sd = M.mean(axis=0), M.std(axis=0)
+    sd[sd == 0] = 1
     how = LogisticRegression(C=0.05, max_iter=3000)
     how.fit((M - mean) / sd, df.target_method[k], sample_weight=weight[k])
     order = [list(how.classes_).index(m) for m in METHODS]

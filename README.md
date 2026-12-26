@@ -39,12 +39,18 @@ Most of the ideas I tried did not beat Version 3. The two papers cover them in d
 ```bash
 pip install -e ".[dev]"
 python -m ufcdata update            #pulls new fights and odds, scores past predictions and makes new ones
+python -m ufcdata serve             #website, API and database, go to http://localhost:8000
 python -m ufcdata experiments       #scores every experiment
-python -m http.server 8080 -d app   #web app, go to http://localhost:8080
-python -m ufcdata serve             #lets other programs ask for predictions, go to http://127.0.0.1:8000/docs
 pytest
 ```
-Run the second command again after each UFC event. It takes around 3 minutes.
+Run the second command again after each UFC event, or start the server with `--update-hours 24` and it will do it for you. It takes around 3 minutes.
+
+## Using It From Another Program
+```bash
+curl localhost:8000/v1/predictions -H 'Content-Type: application/json' \
+  -d '{"a": "Khabib Nurmagomedov", "b": "Alex Pereira"}'
+```
+This returns the chance of each fighter winning, how it could end, and the reasons. It is also saved in a small database at `data/ufc.db` and graded after the fight. The [API Guide](Docs/API.md) has the rest.
 
 ## How the Update Works
 Each time you run `python -m ufcdata update` it will:
@@ -66,14 +72,15 @@ Below is what you will find in each folder of this repository.
 - [Model Card](Docs/Model_Card.md): how the current model was trained and how well it does
 - [Model Comparison](Docs/Model_Comparison.md): all three versions on the same fights
 - [User Guide](Docs/UserGuide.md): how to use the web app
+- [API Guide](Docs/API.md): how to call the model from other programs, what gets saved, and how to host it
 - [First paper](Docs/Paper.md): how Version 3 was built, what worked, and how to read its weights
 - [Second paper](Docs/Paper_Styles.md): fighter archetypes, neural networks and why I kept the simpler model
 
 ### app
-The web app. It runs in the browser and does not need a server.
+A version of the web app that needs no server. To try it, run `python -m http.server 8080 -d app`. The full version is in `ufcdata/web`.
 
 ### ufcdata
-The code that pulls the data, cleans it, builds the inputs, trains the model and runs the experiments.
+The code that pulls the data, cleans it, builds the inputs, trains the model, runs the experiments, and serves the website and API.
 
 ### research
 [research/archetypes](research/archetypes) and [research/neural](research/neural) have the code behind the second paper.

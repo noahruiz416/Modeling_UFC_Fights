@@ -61,13 +61,14 @@ class Store:
             Referee=referee, date=date, location=location, title_bout=title_bout,
             weight_class=redblue.weight_label(weight_class, womens))
 
-    def matchup(self, a: str, b: str, date: pd.Timestamp) -> dict:
-        """Features for a hypothetical fight; same columns as model_fights."""
+    def matchup(self, a: str, b: str, date) -> dict:
+        """Features for a hypothetical fight; same columns as model_fights. date can be a pair, one day per fighter."""
+        da, db = date if isinstance(date, tuple) else (date, date)
         sa, sb = (self.states.get(x) or features.State() for x in (a, b))
-        for fid, s in ((a, sa), (b, sb)):
-            self._check_date(fid, s.last_date, date)
+        for fid, s, d in ((a, sa, da), (b, sb, db)):
+            self._check_date(fid, s.last_date, d)
         row = features.pair_features(
-            features.snapshot(sa, self.bios[a], date), features.snapshot(sb, self.bios[b], date),
+            features.snapshot(sa, self.bios[a], da), features.snapshot(sb, self.bios[b], db),
             self.bios[a].get("stance"), self.bios[b].get("stance"))
         both = [self.ratings.of(x, s.fights) for x, s in ((a, sa), (b, sb))]
         return row | ratings.pair(*both, [0]).iloc[0].to_dict()

@@ -45,17 +45,5 @@ You can match up retired fighters as well. If a fighter has not fought in around
 ### Precautions when using the tool
 I would recommend using the model on fighters who have at least 3 fights in the UFC. The app will let you know if a fighter has less than that. If the model has no record for either fighter, there is no prediction.
 
-## Using the Predictions in Your Own Code
-The project includes an API, which lets other programs ask for predictions and data. To start it, run `python -m ufcdata serve` and go to http://127.0.0.1:8000/docs to see everything in one place. These are the main addresses:
-
-| Address | What it does |
-|---|---|
-| `/predict?a=&b=&red=` | Chance of each fighter winning, and how |
-| `/matchup/red_blue?red=&blue=&weight_class=` | An upcoming fight in the same layout as `red_blue`, to use with your own model |
-| `/matchup?a=&b=` | The inputs for a fight in the same layout as `model_fights` |
-| `/fighters/{name}` | A fighter's profile and UFC record |
-| `/fights` | Fights by fighter, weight class, method or date |
-| `/datasets/{table}` | Download a full table |
-| `/refresh` (POST) | Pull the latest fights, takes around 2 minutes |
-
-The API does not have a login, so I would not recommend hosting it publicly as is.
+## Running Your Own Copy
+`python -m ufcdata serve` starts a version of this app that saves everything to a database, shows the rating history of each fighter, and answers other programs. The [API Guide](API.md) covers how to start it, call it and put it online.
