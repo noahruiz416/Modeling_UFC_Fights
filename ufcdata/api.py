@@ -66,7 +66,7 @@ if ORIGINS:
 
 @app.exception_handler(RequestValidationError)
 async def invalid(request: Request, e: RequestValidationError):
-    """Say what is wrong without repeating the input, which can be huge or impossible to write as JSON."""
+    """Explain the error without repeating the input, which can be very large or impossible to write as JSON."""
     return Response(json.dumps({"detail": [{k: x[k] for k in ("type", "loc", "msg")} for x in e.errors()]}), 422, media_type="application/json")
 
 

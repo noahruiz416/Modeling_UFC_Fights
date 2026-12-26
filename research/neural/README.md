@@ -1,8 +1,8 @@
 # Fighting Styles and Neural Networks
 
-This folder has the code behind the [second paper](../../Docs/Paper_Styles.md). It asks whether fighting styles or neural networks can improve on Version 3, the current model. Version 3 is a logistic regression, which adds up 63 weighted inputs and converts the total to a probability.
+This folder contains the code used in the [second paper](../../Docs/Paper_Styles.md). It asks whether fighting styles or neural networks can improve on Version 3, the current model. Version 3 is a logistic regression, which adds up 63 weighted inputs and converts the total to a probability.
 
-The answer was no. On 2,069 fights from 2023 to 2026, none of the seven finalists beat it.
+Neither did. On 2,069 fights from 2023 to 2026, none of the seven finalists performed better than Version 3.
 
 ## How to Run It
 ```bash
@@ -19,7 +19,7 @@ python research/neural/final_test.py     #scores the seven finalists, takes arou
 | `common.py` | Splits the fights by year, fits Version 3 and measures the gain |
 | `styles.py` | Sorts fighters into style groups |
 | `similar.py` | Past results against opponents with a similar style |
-| `fighter_vectors.py` | A network that sums up each fighter in 16 numbers without being told who won |
+| `fighter_vectors.py` | A network that summarizes each fighter in 16 numbers without being told who won |
 | `tabular_nets.py` | Networks that see the same inputs as Version 3 |
 | `career_nets.py` | Networks that read a fighter's past fights |
 | `final_test.py` | Runs and scores the seven finalists |
@@ -28,8 +28,8 @@ python research/neural/final_test.py     #scores the seven finalists, takes arou
 | `selection_scores.csv` | Results for all 172 configurations on 2017 to 2022 |
 
 ## Reading the Scores
- - `log_loss` rates the percentages, not only the picks. Lower is better.
- - `gain` is the drop in log loss compared with Version 3. A negative number means it did worse.
+ - `log_loss` measures how accurate the percentages are. Lower is better.
+ - `gain` is the drop in log loss compared with Version 3. A negative number means the model performed worse.
  - `standard_error` is how much the gain would vary by chance. A gain smaller than about two standard errors could easily be luck.
  - `low` and `high` are the 95% interval for the gain.
 

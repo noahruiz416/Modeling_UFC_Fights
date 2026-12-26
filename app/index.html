@@ -105,7 +105,7 @@ a{color:inherit}
     <div class="cols">
       <div><div><h3>How it could end</h3><p class="note">Chance of each result. All six add up to 100%.</p><div id="how"></div></div>
       <div><h3>Why the model leans that way</h3><p class="note">Roughly how many points each area moves the win chance, and toward whom.</p><div id="why"></div></div>
-      <div class="arch"><h3>What kind of fighter</h3><p class="note">Fighters with similar career stats, sorted into six groups. This describes them. It does not change the prediction.</p><div id="arch"></div></div></div>
+      <div class="arch"><h3>What kind of fighter</h3><p class="note">Fighters with similar career stats, sorted into six groups. The groups are descriptive and do not change the prediction.</p><div id="arch"></div></div></div>
       <div><h3>Tale of the tape</h3><p class="note">UFC fights only.</p><table class="tape"><tbody id="tape"></tbody></table></div>
     </div>
   </div>
@@ -128,7 +128,7 @@ a{color:inherit}
     <div class="opts" style="border:0;padding-bottom:0"><div><label for="edge">Smallest gap</label><select id="edge"><option value="0">Any gap</option><option value="3">3 points</option><option value="5" selected>5 points</option><option value="10">10 points</option><option value="15">15 points</option></select></div><p class="note" id="betsay" aria-live="polite" style="color:var(--ink)"></p></div>
     <svg id="bank" role="img" aria-label="Running profit from paper bets"></svg><p class="note">The break is April through August 2026, when there are no saved odds.</p></div>
   <div class="duo" id="record">
-    <div><h3>Do the percentages mean anything?</h3><p class="note">Past picks grouped by how sure the model was. On the line means the percentage was right. Above it means the favorite won more often than the model said.</p><svg id="cal" role="img" aria-label="Chart of predicted against actual win rate for the model's favorite"></svg>
+    <div><h3>How accurate are the percentages?</h3><p class="note">Past picks grouped by how confident the model was. A point on the line means the percentage was accurate. A point above it means the favorite won more often than the model said.</p><svg id="cal" role="img" aria-label="Chart of predicted against actual win rate for the model's favorite"></svg>
     <details><summary>Show as a table</summary><table id="caltab"></table></details></div>
     <div><h3>Every past pick</h3><label for="past" style="margin-top:12px">Search by fighter or event</label><input id="past" autocomplete="off" placeholder="Try a name or UFC 300"><p class="note" id="pastn"></p><table class="log"><tbody id="log"></tbody></table><button id="more" type="button" style="margin-top:12px">Show more</button></div>
   </div>
@@ -136,17 +136,17 @@ a{color:inherit}
 <div class="view" id="experiments" hidden><div class="wrap stack">
   <div><h2>Experiments</h2><p>Each version predicts every year using only the years before it. I picked between them on 2017 to 2022, then checked the winner on 2023 and later.</p><p class="note"><b>V.2</b> is the previous model. It uses 29 inputs built only from earlier UFC fights. <b>V.3</b> is the current one. It adds 34 more that adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner.</p></div>
   <div><h3>How much each idea helped</h3><p class="note" id="ideanote"></p><div id="ideas"></div></div>
-  <div><h3>All the numbers</h3><p class="note">Log loss punishes confident wrong picks. Lower is better, and a coin flip scores 0.693.</p><div class="scroll"><table class="grid" id="exptab"></table></div></div>
-  <div><h3>Tried and dropped</h3><p class="note">Tested on 2017 to 2022. These aren't re-run with new fights.</p><div class="scroll"><table class="grid" id="dropped"></table></div></div>
+  <div><h3>All the numbers</h3><p class="note">Log loss penalizes picks that are confident and wrong. Lower is better, and a coin flip scores 0.693.</p><div class="scroll"><table class="grid" id="exptab"></table></div></div>
+  <div><h3>Tried and dropped</h3><p class="note">Tested on 2017 to 2022. These are not run again with new fights.</p><div class="scroll"><table class="grid" id="dropped"></table></div></div>
 </div></div>
 </main>
 <footer class="band"><div class="wrap duo">
   <div><h3>How it works</h3>
     <p>The model is a logistic regression. It compares two fighters on results, who they fought, striking and grappling adjusted for the opponent, their record before and outside the UFC, age, reach, height, time off and who has the red corner. Recent fights count for more.</p>
-    <p>Fighters who haven't fought for about three years are judged as they were shortly after their last fight, so you can match up retired fighters.</p></div>
+    <p>Retired fighters can be matched up as well. If a fighter has not fought for about three years, their age and time off are taken from shortly after their last fight, but their ratings continue to decrease over time.</p></div>
   <div><h3>What it misses</h3>
     <p>Injuries, short-notice changes, missed weight and training camps. It is less accurate when someone is making a UFC debut.</p>
-    <p>The betting odds are still better than this model, so treat the bets here as paper bets.</p>
+    <p>The betting odds are still more accurate than this model, so all bets here are paper bets only.</p>
     <p class="note" id="built"></p></div>
 </div></footer>
 <div id="tip" hidden></div>
@@ -175,7 +175,7 @@ const dayFor=f=>{const d=S.day??today;return f.last&&d-toDay(f.last)>RETIRED&&!S
 const last=n=>{const w=n.replace(/ (Jr\.?|III|II)$/,'').split(' ');return w[w.length-1]};
 const labels=(a,b)=>last(a.name)===last(b.name)?[a.name,b.name]:[last(a.name),last(b.name)];
 
-const KIND=['Takes people down and holds them there.','Ends fights early, usually by knockout.','Trades at a high pace and knocks people out.','Hunts for submissions, often from bad positions.','Throws a lot, finishes little, wins on the cards.','Kicks, works the body and goes the distance.'];
+const KIND=['Takes people down and holds them there.','Ends fights early, usually by knockout.','Trades at a high pace and knocks people out.','Hunts for submissions, often from bad positions.','Throws at a high volume and usually wins by decision.','Attacks the legs and body and often goes to a decision.'];
 function archetype(f){
   const head=`<h4>${esc(f.name)}`;
   if(!f.arch)return `<div>${head}</h4><p class="note">Not enough fights. It takes five in the UFC.</p></div>`;
@@ -205,7 +205,7 @@ function draw(){
   $('pa').textContent=blank?'?':pa+'%';$('pb').textContent=blank?'?':100-pa+'%';
   $('stage').style.setProperty('--p',blank?50:r.p*100);
   const say=[],fav=r.p>=.5?a:b,top=Math.max(pa,100-pa);
-  if(blank)say.push('Neither fighter has a record the model can use, so there is nothing to base a pick on.');
+  if(blank)say.push('Neither fighter has a record the model can use, so it cannot make a prediction.');
   else{
     say.push(top<=52?'Too close to call.':top<60?fav.name+' by a slim margin.':top<70?fav.name+' is the favorite.':fav.name+' is a strong favorite.');
     const thin=[a,b].filter(f=>fights(f)<3);
@@ -325,7 +325,7 @@ function drawBank(){
   for(let Y=new Date(x0*DAY).getUTCFullYear();Y<=new Date(x1*DAY).getUTCFullYear();Y++){const d=Math.max(toDay(Y+'-01-01'),x0);if(d<=x1)g+=`<text x="${x(d)}" y="${H-6}">${Y}</text>`}
   v.innerHTML=g+`<path d="M${x(x0)} ${y(0)}${pts.map((p,i)=>`${i&&p[0]-pts[i-1][0]>45?'M':'L'}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('')}" fill="none" stroke="var(--red)" stroke-width="2"/>`;
 }
-const DROPPED=[['XGBoost','A tool that builds many small decision trees. I tried 72 settings. The best scored 0.6388 against 0.6368 for logistic regression on similar inputs. Averaging the two gained about 0.001, not enough to run two models.'],['Fighter archetypes','Six groups such as mauler and knockout artist, found from career stats. They describe fighters well, but adding them changed 29 of 2,069 picks from 2023 on, and 14 of those were right.'],['Neural networks','Models that can learn curves and combinations. The best ones ended up acting almost exactly like V.3 and did no better on 2023 and later.'],['Markov chain fight simulator','Steps through a fight 10 seconds at a time. On its own it picked 59.3%. The skill gaps built for it were useful, so V.3 kept those.'],['Style matchups','About 80 versions of southpaw against orthodox, wrestler against striker and so on. Gain too small to tell from luck.'],['Short notice, altitude, time zones, Apex, home country','About 95 sets of inputs. No reliable gain.'],['Grading wins by how one-sided they were','Slightly worse than plain wins and losses.'],['Averaging the model with the betting odds','Barely better than the odds alone.']];
+const DROPPED=[['XGBoost','A tool that builds many small decision trees. I tried 72 settings. The best scored 0.6388 against 0.6368 for logistic regression on similar inputs. Averaging the two gained about 0.001, not enough to run two models.'],['Fighter archetypes','Six groups such as mauler and knockout artist, found from career stats. They describe fighters well, but adding them changed 29 of 2,069 picks from 2023 on, and 14 of those were right.'],['Neural networks','Models that can learn curves and combinations. The best ones gave predictions very close to V.3 and were not more accurate on 2023 and later.'],['Markov chain fight simulator','Steps through a fight 10 seconds at a time. On its own it picked 59.3%. The skill gaps built for it were useful, so V.3 kept those.'],['Style matchups','About 80 versions of southpaw against orthodox, wrestler against striker and so on. The gain was too small to separate from chance.'],['Short notice, altitude, time zones, Apex, home country','About 95 sets of inputs. No reliable gain.'],['Grading wins by how one-sided they were','Slightly worse than plain wins and losses.'],['Averaging the model with the betting odds','Barely better than the odds alone.']];
 function drawExp(){
   const e=X.filter(r=>r.gain!==null&&r.name!=='V.2').sort((a,b)=>b.gain-a.gain),mx=e[0].gain;
   $('ideanote').textContent=`Drop in log loss compared with V.2 on ${X[0].choose_n.toLocaleString('en-US')} fights from 2017 to 2022. Longer is better.`;

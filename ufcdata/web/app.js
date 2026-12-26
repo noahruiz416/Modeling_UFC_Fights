@@ -62,7 +62,7 @@ function drawPredict() {
 const request = () => S.cid ? { cid: S.cid, app: 'web' } : { a: S.a.id, b: S.b.id, red: S.red, rounds: S.rounds, weight_class: S.weight_class, app: 'web' };
 async function ask() {
   const t = ++asked, out = $('out');
-  if (!S.a || !S.b) { out.innerHTML = '<p>Pick two fighters to see who the model likes and why, or start from an <a href="#/cards">upcoming fight</a>.</p>'; return }
+  if (!S.a || !S.b) { out.innerHTML = '<p>Pick two fighters to see the prediction and the reasons for it, or start from an <a href="#/cards">upcoming fight</a>.</p>'; return }
   try { const r = await api('/predictions', 'POST', { ...request(), save: false }); if (t === asked && $('out') === out) drawAnswer(r) }
   catch (e) { if (t === asked && $('out') === out && !e.key) out.innerHTML = `<div class="bad"><p>${esc(e.message)}</p></div>` }
 }
@@ -70,7 +70,7 @@ const last = n => { const w = n.replace(/ (Jr\.?|Sr\.?|I{2,3})$/, '').split(' ')
 function sides(r) { const a = last(r.a.name), b = last(r.b.name); return a === b ? [r.a.name, r.b.name] : [a, b] }
 function kind(f) {
   const k = f.archetype;
-  if (!k) return `<div class="kind"><p><b>${esc(f.name)}</b></p><p class="note">Not enough fights to sort. It takes five in the UFC.</p></div>`;
+  if (!k) return `<div class="kind"><p><b>${esc(f.name)}</b></p><p class="note">At least five UFC fights are needed to assign a group.</p></div>`;
   return `<div class="kind"><p><b>${esc(f.name)}: ${esc(k.name)}</b></p>` + (k.more_than_most.length ? `<p>More than most: ${k.more_than_most.map(h => `${esc(h.habit)} (above ${h.above_percent}%)`).join(', ')}.</p>` : '') +
     `<p>Most similar: ${k.most_similar.map(esc).join(', ')}.</p><p class="note">${k.fit >= .8 ? 'Firm' : k.fit >= .5 ? 'Fair' : 'Loose'} fit${k.also ? `, with some ${esc(k.also.name.toLowerCase())}` : ''}.</p></div>`;
 }
@@ -89,12 +89,12 @@ function drawAnswer(r) {
   $('out').innerHTML = `<div class="stage" style="--p:${r.a_win * 100}"><div class="field"></div><div class="in"><div>${name(r.a)}</div><div class="r">${name(r.b)}</div><div class="big">${pct(r.a_win)}</div><div class="big r">${100 - Math.round(r.a_win * 100)}%</div><p class="say" aria-live="polite">${esc(say)}</p></div></div>
   <div class="opts">${S.cid ? `<p class="note">${esc(r.event)}, ${day(r.date)}. ${esc(r.weight_class || '')}, ${r.rounds} rounds.${r.odds ? ` ${esc(r.odds.book)}: ${american(r.odds.a)} / ${american(r.odds.b)}.` : ''}</p>` :
     `<div><label for="cls">Weight class</label><select id="cls">${r.weight_class ? '' : opt('', 'Not set', true)}${CLASSES.map(c => opt(c, c, c === r.weight_class)).join('')}</select></div><div><label for="rds">Rounds</label><select id="rds">${opt(3, '3 rounds', r.rounds === 3)}${opt(5, '5 rounds', r.rounds === 5)}</select></div><div><label for="cor">Red corner</label><select id="cor">${opt('', 'Not set', !r.red)}${opt('a', sa, r.red === 'a')}${opt('b', sb, r.red === 'b')}</select></div>`}</div>
-  <form class="card" id="save" data-who="${esc(who)}"><div class="all"><h2>Save it</h2><p class="note">Keeps this prediction so it can be graded after the fight. Adding your own pick is optional.</p></div>
+  <form class="card" id="save" data-who="${esc(who)}"><div class="all"><h2>Save it</h2><p class="note">The prediction will be saved and graded after the fight. Adding your own pick is optional.</p></div>
    <div><label for="side">Your pick</label><select id="side">${opt('', 'No pick', true)}${opt('a', sa)}${opt('b', sb)}</select></div><div><label for="mine">Your chance, %</label><input id="mine" inputmode="decimal" placeholder="60"></div><div><label for="stake">Paper bet, $</label><input id="stake" inputmode="decimal" placeholder="50"></div><div><label for="odds">Odds</label><input id="odds" placeholder="+150 or 2.5"></div>
    <div class="all"><label for="memo">Note</label><input id="memo" maxlength="500"></div><div class="do all"><button class="solid">Save prediction</button><span id="said" aria-live="polite"></span></div></form>
   <div class="cols"><div><h2>How it could end</h2><p class="note">All six add up to 100%. It goes to a decision ${pct(r.goes_to_decision)} of the time.</p>${heads}${how.map(m => row(HOW[m], r.how.a[m], r.how.b[m], pct(r.how.a[m]), pct(r.how.b[m]), mh)).join('')}</div>
    <div><h2>Why the model leans that way</h2><p class="note">Roughly how many points each area moves the win chance.</p>${heads}${r.reasons.map(x => { const a = x.toward === 'a', v = '+' + (x.points < 1 ? x.points.toFixed(1) : Math.round(x.points)); return row(x.area, a ? x.points : 0, a ? 0 : x.points, a ? v : '', a ? '' : v, mw) }).join('')}</div>
-   <div><h2>What kind of fighters</h2><p class="note">Six groups with similar career stats. This does not change the prediction.</p>${kind(r.a)}${kind(r.b)}</div></div>`;
+   <div><h2>What kind of fighters</h2><p class="note">Fighters are sorted into six groups with similar career stats. The groups do not change the prediction.</p>${kind(r.a)}${kind(r.b)}</div></div>`;
   if (!S.cid) {
     $('cls').onchange = e => { S.weight_class = e.target.value; ask() };
     $('rds').onchange = e => { S.rounds = +e.target.value; ask() };
@@ -177,7 +177,7 @@ async function drawRecord() {
   const head = '<thead><tr><th></th><th class="num">Fights</th><th class="num">Accuracy</th><th class="num">Log loss</th></tr></thead>';
   return () => {
     view.innerHTML = `<h1>Record</h1><div class="figs"><div><span class="big">${r.all.accuracy == null ? '–' : pct(r.all.accuracy)}</span>${r.all.fights ? `${r.all.right} of ${r.all.fights} saved predictions right` : 'No saved prediction has a result yet'}</div><div><span class="big">${r.waiting}</span>waiting for a result</div><div><span class="big">${k.graded ? `${k.right}-${k.graded - k.right}` : k.made}</span>${k.graded ? `your picks. The model went ${k.model_right}-${k.graded - k.model_right} on the same fights` : 'picks of yours'}</div>${k.bets ? `<div><span class="big">${k.profit < 0 ? '−' : '+'}$${Math.abs(k.profit).toFixed(0)}</span>on $${k.staked.toFixed(0)} of paper bets</div>` : ''}</div>
-    <section><h2>Predictions saved before the fight</h2><p class="note">Each fight counts once, using the last prediction made before it. Log loss scores the percentages. Lower is better and a coin flip is 0.693.</p><div class="scroll"><table>${head}<tbody>${row('All', r.all)}${row('Upcoming cards', r.card)}${row('Asked for', r.asked)}${row('Model, where odds exist', r.against_odds.model)}${row('Betting odds, same fights', r.against_odds.odds)}</tbody></table></div></section>` +
+    <section><h2>Predictions saved before the fight</h2><p class="note">Each fight counts once, using the last prediction made before it. Log loss scores the percentages. Lower is better, and a coin flip scores 0.693.</p><div class="scroll"><table>${head}<tbody>${row('All', r.all)}${row('Upcoming cards', r.card)}${row('Asked for', r.asked)}${row('Model, where odds exist', r.against_odds.model)}${row('Betting odds, same fights', r.against_odds.odds)}</tbody></table></div></section>` +
       (b ? `<section><h2>Tested on past fights</h2><p class="note">Every fight since ${b.from}, predicted by a model that had only seen earlier years.</p><div class="scroll"><table>${head}<tbody>${row('Model', { fights: b.fights, accuracy: b.accuracy, log_loss: b.log_loss })}${row('Model, where odds exist', { fights: b.with_odds.n, accuracy: b.with_odds.v3.acc, log_loss: b.with_odds.v3.loss })}${row('Betting odds, same fights', { fights: b.with_odds.n, accuracy: b.with_odds.odds.acc, log_loss: b.with_odds.odds.loss })}</tbody></table></div></section>` : '') +
       `<section><h2>Models</h2><p class="note">A new one is saved every time it retrains.</p><div class="scroll"><table><thead><tr><th>Model</th><th>First used</th><th>Results through</th><th class="num">Fights learned from</th><th class="num">Predictions</th></tr></thead><tbody>${r.models.map(m => `<tr><td>${esc(m.id)}</td><td>${day(m.first_used)}</td><td>${day(m.trained_through)}</td><td class="num">${m.trained_on.toLocaleString()}</td><td class="num">${m.predictions}</td></tr>`).join('')}</tbody></table></div></section>`;
   };

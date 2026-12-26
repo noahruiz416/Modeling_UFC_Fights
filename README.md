@@ -2,11 +2,11 @@
 A redux of my original UFC fight prediction project: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model
 
 # Summary
-This project pulls every UFC fight since 1993, cleans the data, trains a model on it, and shows the predictions in a simple web app. Every prediction comes with the reasons behind it.
+This project collects every UFC fight since 1993, cleans the data and trains a model that predicts who will win. The predictions are shown in a simple web application, along with the factors that led to each one.
 
-On 2,069 fights from 2023 to 2026, the current model picked the winner 66.3% of the time. The betting odds are still better. On the 1,788 of those fights that I have odds for, the odds picked 69.6% of winners and the model picked 66.9%. I would not use it to place real bets.
+On 2,069 fights from 2023 to 2026, the current model picked the winner 66.3% of the time. The betting odds are still more accurate. On the 1,788 of those fights that have odds available, the odds picked 69.6% of winners and the model picked 66.9%. For this reason I do not recommend using the model to place real bets.
 
-On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository are from before that. With the correction, Version 3 picks 66.4% of winners instead of 66.3%.
+On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository were created before the correction. After it, Version 3 picks 66.4% of winners instead of 66.3%.
 
 # The Three Versions
 The project has had three models. The rest of this repository refers to them by number.
@@ -17,7 +17,7 @@ The project has had three models. The rest of this repository refers to them by 
 | Version 2 | A logistic regression, which adds up weighted inputs and converts the total to a probability. | Names are removed. It has 29 inputs built only from earlier UFC fights, and it is tested only on later fights. | 64.7% |
 | Version 3 | The same kind of logistic regression as Version 2. This is the current model. | It adds 34 inputs, for 63 in total. The new ones adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner. | 66.3% |
 
-Version 1 reported 71% accuracy, so the later versions may look like a step back. The old number was too high because of problems in the data. On 2,259 fights that none of the models had seen, Version 1 picked 56.1% of winners, Version 2 picked 64.0% and Version 3 picked 65.9%. The [model comparison](Docs/Model_Comparison.md) explains why.
+Version 1 reported 71% accuracy, which is higher than the later versions. However, that number was inflated by problems in the data. On 2,259 fights that none of the models had seen, Version 1 picked 56.1% of winners, Version 2 picked 64.0% and Version 3 picked 65.9%. The [model comparison](Docs/Model_Comparison.md) explains these problems in detail.
 
 # What the Model Looks At
  - Fighter record and the quality of past opponents
@@ -28,14 +28,14 @@ Version 1 reported 71% accuracy, so the later versions may look like a step back
  - Knockout losses and time off
  - Red corner, which the UFC usually gives to the higher ranked fighter
 
-Each input has one weight, and a prediction is the sum of the weighted inputs. This means that every prediction can be split into its reasons with nothing left over.
+Each input has one weight, and the weighted inputs are added together to make a prediction. Because of this, every prediction can be broken down into the exact contribution of each input.
 
 # What Did Not Help
-Most of the ideas I tried did not beat Version 3. The two papers cover them in detail.
+Most of the ideas I tested did not improve on Version 3. The two papers cover them in detail.
 
- - **More complex models.** A fight simulator and XGBoost, a tool that builds many small decision trees, did no better with the same inputs.
- - **Fighter archetypes.** Career stats do sort fighters into groups such as maulers (Khabib) and knockout artists (Ngannou). The app shows them, but knowing them did not improve the predictions.
- - **Neural networks.** These can learn curves and combinations that a weighted sum cannot. The best ones ended up behaving almost exactly like Version 3.
+ - A fight simulator and XGBoost, a tool that builds many small decision trees, did not perform better than Version 3
+ - Fighter archetypes, which are groups based on career stats such as maulers (Khabib) and knockout artists (Ngannou), describe fighters well but did not improve the predictions. The app still shows them for reference
+ - Neural networks, which can learn curves and combinations that a weighted sum cannot, gave predictions very close to those of Version 3 and were not more accurate
 
 # How to Run the Project
 ```bash
@@ -45,18 +45,18 @@ python -m ufcdata serve             #website, API and database, go to http://loc
 python -m ufcdata experiments       #scores every experiment
 pytest
 ```
-Run the second command again after each UFC event, or start the server with `--update-hours 24` and it will do it for you. It takes around 3 minutes.
+The second command should be run again after each UFC event and takes around 3 minutes. If you start the server with `--update-hours 24`, it will run the update once a day automatically.
 
-## Using It From Another Program
+## Using the Model From Another Program
 ```bash
 curl localhost:8000/v1/predictions -H 'Content-Type: application/json' \
   -d '{"a": "Khabib Nurmagomedov", "b": "Alex Pereira"}'
 ```
-This returns the chance of each fighter winning, how it could end, and the reasons. It is also saved in a small database at `data/ufc.db` and graded after the fight. The [API Guide](Docs/API.md) has the rest.
+This returns the chance of each fighter winning, the ways the fight could end and the reasons for the prediction. Each prediction is also saved in a small database at `data/ufc.db` and graded after the fight. For more information see the [API Guide](Docs/API.md).
 
 ## How the Update Works
-Each time you run `python -m ufcdata update` it will:
- 1. Pull new fights, fights from other promotions, upcoming cards and betting odds
+Each time `python -m ufcdata update` is run, it will:
+ 1. Collect new fights, fights from other promotions, upcoming cards and betting odds
  2. Score the predictions that were saved before each card started
  3. Rebuild the inputs and retrain the model
  4. Run every experiment again with the new fights
@@ -65,28 +65,28 @@ Each time you run `python -m ufcdata update` it will:
 Predictions are saved in `ledger/predictions.csv`. The update only adds lines to this file and stops once a card has started, so a prediction cannot change after the fact.
 
 ## How to Run Your Own Experiment
-Add an entry to `EXPERIMENTS` in [ufcdata/experiments.py](ufcdata/experiments.py) and run `python -m ufcdata experiments`. Every experiment predicts each year using only earlier years. Choose the best one based on 2017 to 2022, then use 2023 and on to check it.
+Add an entry to `EXPERIMENTS` in [ufcdata/experiments.py](ufcdata/experiments.py) and run `python -m ufcdata experiments`. Every experiment predicts each year using only earlier years. I recommend choosing the best one based on 2017 to 2022, and then using 2023 and later to check it.
 
 # Resource Guide
 Below is what you will find in each folder of this repository.
 
 ### Docs
-- [Model Card](Docs/Model_Card.md): how the current model was trained and how well it does
+- [Model Card](Docs/Model_Card.md): how the current model was trained and how well it performs
 - [Model Comparison](Docs/Model_Comparison.md): all three versions on the same fights
 - [User Guide](Docs/UserGuide.md): how to use the web app
 - [API Guide](Docs/API.md): how to call the model from other programs, what gets saved, and how to host it
 - [Release Notes](Docs/Release_Notes.md): what changed and what to know before upgrading
 - [First paper](Docs/Paper.md): how Version 3 was built, what worked, and how to read its weights
-- [Second paper](Docs/Paper_Styles.md): fighter archetypes, neural networks and why I kept the simpler model
+- [Second paper](Docs/Paper_Styles.md): fighter archetypes, neural networks and the reasons for keeping the simpler model
 
 ### app
 A version of the web app that needs no server. To try it, run `python -m http.server 8080 -d app`. The full version is in `ufcdata/web`.
 
 ### ufcdata
-The code that pulls the data, cleans it, builds the inputs, trains the model, runs the experiments, and serves the website and API.
+The code that collects the data, cleans it, builds the inputs, trains the model, runs the experiments, and serves the website and API.
 
 ### research
-[research/archetypes](research/archetypes) and [research/neural](research/neural) have the code behind the second paper.
+[research/archetypes](research/archetypes) and [research/neural](research/neural) contain the code used in the second paper.
 
 ### ledger
 Predictions saved before each card, their results, and the picks from other apps.
@@ -100,7 +100,7 @@ Predictions saved before each card, their results, and the picks from other apps
 Test cases for the data, inputs, model and prediction service.
 
 # Data
-The UFC data is not stored in this repository. Only the tables from ESPN are (`data/espn`), since those take a while to download. To create the rest, run `python -m ufcdata build`, which saves everything as CSV and Parquet files in `data/processed`.
+The UFC data is not stored in this repository. The only exception is the set of tables from ESPN (`data/espn`), since those take a long time to download. To create the rest, run `python -m ufcdata build`, which saves everything as CSV and Parquet files in `data/processed`.
 
 | File | What it has |
 |---|---|
@@ -112,7 +112,7 @@ The UFC data is not stored in this repository. Only the tables from ESPN are (`d
 | `fights`, `events`, `fighters` | Results, cards and fighter profiles |
 | `judge_scores` | Scorecards for decisions |
 
-If you want to train your own model on `red_blue`, keep these in mind:
+If you want to train your own model on `red_blue`, keep the following in mind:
  - Split the data by date. With a random split, the model learns from fights that happened after the ones it is tested on.
  - `Winner` is `Draw` for draws and no contests, so remove those rows first.
  - Do not use `R_Weight_lbs` and `B_Weight_lbs`. They are each fighter's most recent weight, not their weight at the time of the fight.

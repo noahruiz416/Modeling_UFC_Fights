@@ -1,6 +1,6 @@
 # Test plan
 
-This plan was written on December 26, 2026, before any of these models had been scored on 2023 to 2026. The original text is at the bottom, unchanged. This is what it says in plain terms:
+This plan was written on December 26, 2026, before any of these models had been scored on 2023 to 2026. The original text is included at the bottom without changes. In summary, the plan was as follows:
 
 - **Data.** Fights from January 1, 2023 on. Each year is predicted by models refitted on earlier years only. No setting may change after this point.
 - **Baseline.** Version 3, the current model: a logistic regression with 63 inputs.
@@ -16,7 +16,7 @@ This plan was written on December 26, 2026, before any of these models had been 
 - **Rule.** Replace Version 3 only if the gain is above zero after allowing for seven attempts. That means using a 99.29% interval.
 - **Check.** The code must reproduce the forecasts for 2022 from the first stage.
 
-The result: none of the seven met the rule. The scores are in [final_scores.csv](final_scores.csv).
+None of the seven models met the rule. The scores are in [final_scores.csv](final_scores.csv).
 
 ## Original text
 

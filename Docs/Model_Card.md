@@ -32,7 +32,7 @@ Jump to section:
   - The model takes in 63 inputs. 60 of them are the difference between the two fighters and 3 are for the red corner
   - It keeps the 29 inputs from Version 2, which cover record, quality of opponents, striking, grappling, age, reach, height, stance, knockout losses and time off
   - The new inputs are stats adjusted for each opponent, a career rating that includes other promotions, the record before the UFC and the red corner
-  - Each input has one weight. The weighted inputs add up to the prediction, so every prediction splits exactly into its reasons
+  - Each input has one weight, and the weighted inputs are added together to make the prediction. Because of this, every prediction can be broken down into the exact contribution of each input
   - If you swap the two fighters and their corners, the percentages swap as well
   - A second model predicts how the fight ends: knockout, submission or decision. It looks at what each fighter does (strikes, knockdowns, takedowns, control, submissions and finishes) and what each one allows, adjusted for opponents. Its two decision chances add up to the chance that the fight goes the distance
 
@@ -70,7 +70,7 @@ Jump to section:
 - Log Loss
 
 ### Model performance measures
-- The main metric is log loss, which scores a probability and is better when lower. It punishes a model for being confident and wrong. Always saying 50% scores 0.693
+- The main metric is log loss, which scores a probability and is better when lower. It penalizes a model for being confident and wrong. Always saying 50% scores 0.693
 - Accuracy, the share of winners picked, is reported since it is easy to understand
 - Version 1 used the F1 score, which only looks at the picks and ignores how confident they were
 
@@ -93,7 +93,7 @@ Jump to section:
 ## Quantitative analyses
 
 ### Unitary results:
-On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository are from before that. With the correction, Version 3 picks 66.4% of winners instead of 66.3%. The model for how fights end was also replaced that day. On 2,065 fights from 2023 to 2026, its log loss over the six possible outcomes went from 1.566 to 1.550.
+On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository were created before the correction. After it, Version 3 picks 66.4% of winners instead of 66.3%. The model for how fights end was also replaced that day. On 2,065 fights from 2023 to 2026, its log loss over the six possible outcomes went from 1.566 to 1.550.
 
 - Results on 2,069 fights from 2023 to 2026:
 
@@ -137,6 +137,6 @@ On December 26, 2026 I corrected one past fight that was credited to the wrong J
 ## Caveats and recommendations
 - The model does not know about injuries, short notice changes, missed weight or training camps
 - I designed the inputs after the test fights had already happened. Because of this the first real test will be the card on January 16, 2027
-- When the model and the betting odds are 15 points or more apart, the odds have been the better guess
-- The model is not told what type of fighter someone is. I tested fighter archetypes and neural networks, and neither improved the predictions
+- When the model and the betting odds are 15 points or more apart, the odds have been more accurate
+- The model does not use the type of fighter as an input. I tested fighter archetypes and neural networks, and neither improved the predictions
 - ESPN is missing records for some older fighters, so their record before the UFC is left blank

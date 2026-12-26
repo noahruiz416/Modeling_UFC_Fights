@@ -202,7 +202,7 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
     notes = [f"{names[s]} has {'only ' + str(n) if n else 'no'} UFC fight{'' if n == 1 else 's'}, so this is less certain."
              for s, n in fights.items() if n < 3]
     if isinstance(days, tuple):
-        notes += [f"{names[s]} is judged as they were after their last fight, in {st.states[i].last_date.year}."
+        notes += [f"{names[s]} has not fought in the UFC since {st.states[i].last_date.year}, so this is less certain."
                   for s, i in (("a", a), ("b", b)) if i in st.states and st.states[i].last_date and when - st.states[i].last_date > RETIRED]
     reply = {
         "a": _fighter(L, a), "b": _fighter(L, b), "a_win": round(w, 4), "b_win": round(1 - w, 4),
@@ -229,7 +229,7 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
 
 @router.get("/health", tags=["Status"])
 def health(request: Request):
-    """Is it up, which model is running and how fresh the data is."""
+    """Whether the server is running, which model it uses and how recent the data is."""
     s, L = request.app.state, live(request)
     return {"ok": True, "model": L.model_id, "results_through": L.st.model["trained_through"], "trained_on": L.st.model["trained_on"],
             "fighters": len(L.index), "upcoming_fights": len(L.by_cid), "update": s.update}
@@ -238,13 +238,13 @@ def health(request: Request):
 @router.get("/fighters")
 def fighters(request: Request, q: str = Query("", max_length=100, description="Part of a name or nickname"),
              limit: int = Query(10, ge=1, le=100)):
-    """Search. Most recently active first."""
+    """Search for a fighter. The most recently active fighters are listed first."""
     return [_public(r) for r in live(request).search(q, limit)]
 
 
 @router.get("/fighters/{fighter}")
 def profile(request: Request, fighter: str):
-    """One fighter: style, results and rating after every UFC fight."""
+    """The style, results and rating of one fighter after every UFC fight."""
     L = live(request)
     i = L.find(fighter)
     s, bio, t = L.st.states.get(i), L.st.bios[i], L.st.tables
@@ -304,7 +304,7 @@ def _row(r) -> dict:
 
 @router.post("/predictions")
 def predict(request: Request, ask: Ask):
-    """Who wins, how, and why. Saved unless you send "save": false."""
+    """Predict the winner, the ways the fight could end and the reasons. The prediction is saved unless "save" is false."""
     reply, row = answer(live(request), ask)
     if ask.save:
         with db.connect() as c:
@@ -314,7 +314,7 @@ def predict(request: Request, ask: Ask):
 
 @router.post("/predictions/batch")
 def predict_many(request: Request, batch: Batch):
-    """Up to 50 at once. If one fails, none are saved."""
+    """Make up to 50 predictions at once. If one fails, none are saved."""
     out = []
     for i, ask in enumerate(batch.fights):
         try:
@@ -332,7 +332,7 @@ def predict_many(request: Request, batch: Batch):
 def history(status: Literal["waiting", "graded"] | None = None, source: Literal["asked", "card"] | None = None,
             q: str = Query("", max_length=100, description="Fighter, event or app"), picks: bool = False,
             limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0, le=10**9)):
-    """Everything saved, newest first."""
+    """All saved predictions, newest first."""
     where, args = ["1"], []
     if status:
         where.append("outcome IS NULL" if status == "waiting" else "outcome IN ('a', 'b')")
@@ -376,7 +376,7 @@ def _started(c, r) -> pd.Timestamp | None:
 
 @router.delete("/predictions/{prediction_id}", status_code=204)
 def forget(request: Request, prediction_id: str):
-    """Delete one you asked for. Card predictions and anything with a result stay, so the record can't be tidied up."""
+    """Delete a prediction that was asked for. Card predictions and any fight that has started are kept, so that the record stays complete."""
     with db.connect() as c:
         r = _get(c, prediction_id)
         if r["source"] == "card" or r["outcome"]:
@@ -394,7 +394,7 @@ def _open(c, r) -> None:
 
 @router.post("/picks")
 def pick(p: Pick):
-    """Your own call on a saved prediction. Sending it again replaces it, until the card starts."""
+    """Save your own pick for a saved prediction. Sending it again replaces the earlier pick, until the card starts."""
     with db.connect() as c:
         _open(c, _get(c, p.prediction_id))
         row = p.model_dump()
@@ -420,7 +420,7 @@ def _score(p: pd.Series, a_won: pd.Series) -> dict:
 
 @router.get("/record")
 def record(request: Request):
-    """How it is doing. Each fight counts once, using the last prediction made before it."""
+    """The accuracy of the saved predictions. Each fight counts once, using the last prediction made before it."""
     with db.connect() as c:
         d = db.counted(c)
         sources = {k: db.counted(c, k) for k in ("card", "asked")}
@@ -479,7 +479,7 @@ def start_update(app) -> bool:
 
 @router.post("/update", status_code=202)
 def update_now(request: Request):
-    """Get new results, retrain and grade saved predictions. Takes a few minutes. Follow it in /v1/health."""
+    """Get new results, retrain and grade the saved predictions. This takes a few minutes, and /v1/health shows the progress."""
     if not start_update(request.app):
         raise HTTPException(409, {"message": "An update is already running."})
     return request.app.state.update

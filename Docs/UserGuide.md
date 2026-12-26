@@ -22,12 +22,12 @@ There are three sections below the prediction:
 For example, if the Age bar points toward the red fighter, we can interpret that as age pushing the model to predict that the red fighter wins.
 
 ### What Kind of Fighter
-Fighters with at least 5 UFC fights are sorted into one of six groups with similar career stats: mauler, knockout artist, brawler, submission hunter, point fighter or technical kicker. You also get the three fighters most like them. A firm fit means they land in the same group at least 80% of the time when their own fights are redrawn at random. A fair fit is 50% to 79%, and anything less is loose.
+Fighters with at least 5 UFC fights are sorted into one of six groups with similar career stats: mauler, knockout artist, brawler, submission hunter, point fighter or technical kicker. The app also lists the three most similar fighters. A firm fit means that the fighter is placed in the same group at least 80% of the time when their own fights are redrawn at random. A fair fit is 50% to 79%, and anything below that is loose.
 
-This only describes the fighter. It does not change the prediction, because it did not improve it when I tested it.
+The group is only a description of the fighter. It is not used in the prediction, since it did not improve the results when I tested it.
 
 ### My Picks
-When you load an upcoming fight you can save your own pick, along with your percentage, a paper bet and who the other apps picked. Once the fight is over your record shows up under My picks. A paper bet keeps the odds from when you saved it, and picks lock once the card starts.
+When you load an upcoming fight you can save your own pick, along with your percentage, a paper bet and who the other apps picked. Once the fight is over, your record will appear under My picks. A paper bet keeps the odds from when you saved it, and picks lock once the card starts.
 
 ### Scoreboard
 This compares the model to the betting odds and to other apps. You can also see what would have happened if you bet on every fight where the model and the odds disagree.
@@ -37,10 +37,10 @@ This shows every version of the model that I tested and how much each idea helpe
   - Version 2 is the previous model. It uses 29 inputs built only from earlier UFC fights
   - Version 3 is the current model. It adds 34 inputs that adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner
 
-Log loss is the main score. It rates the percentages, not only the picks, and lower is better.
+Log loss is the main score. It measures how accurate the percentages are, and lower is better.
 
 ### Retired Fighters
-You can match up retired fighters as well. If a fighter has not fought in around three years, the model uses their form from shortly after their last fight.
+Retired fighters can be matched up as well. If a fighter has not fought in around three years, their age and time off are taken from shortly after their last fight. However, their opponent-adjusted ratings continue to decrease over time, so they may be underrated.
 
 ### Precautions when using the tool
 I would recommend using the model on fighters who have at least 3 fights in the UFC. The app will let you know if a fighter has less than that. If the model has no record for either fighter, there is no prediction.
