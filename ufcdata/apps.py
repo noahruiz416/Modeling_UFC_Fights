@@ -73,10 +73,10 @@ def compare(folder: Path, record: pd.DataFrame) -> dict:
             side = lambda p: None if pd.isna(p) else bool((p > .5) == (f.target_a_win == 1))
             fights.append({"date": str(r.date.date()), "app": bool(espn.norm(r.pick) == espn.norm(won)), "v3": side(f.a_win),
                            "odds": side(f.market_a_win)})
-    F = pd.DataFrame(fights)
+    F = pd.DataFrame(fights, columns=["date", "app", "v3", "odds"])
     both = F[F.odds.notna()]
     cards = record[record.date.isin(pd.to_datetime(F.date))]
-    same = {"n": len(F), "from": F.date.min(), "cards": int(F.date.nunique()), "card_fights": len(cards),
+    same = {"n": len(F), "from": F.date.min() if len(F) else None, "cards": int(F.date.nunique()), "card_fights": len(cards),
             "app": int(F.app.sum()), "v3": int(F.v3.sum()), "odds": int(both.odds.sum()), "odds_n": len(both)}
     out = []
     for r in pd.read_csv(folder / "published.csv").itertuples():

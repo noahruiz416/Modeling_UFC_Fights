@@ -133,13 +133,14 @@ class _Resolver:
 
     def __init__(self, fighters: pd.DataFrame):
         self.exact, self.loose = {}, {}
-        for fid, name, wt in zip(fighters.fighter_id, fighters.name, fighters.listed_weight_lbs):
-            self.exact.setdefault(name, []).append((fid, wt))
-            self.loose.setdefault(_key(name), []).append((fid, wt))
+        for fid, name, wt, dob in zip(fighters.fighter_id, fighters.name, fighters.listed_weight_lbs,
+                                      fighters.dob):
+            self.exact.setdefault(name, []).append((fid, wt, dob))
+            self.loose.setdefault(_key(name), []).append((fid, wt, dob))
         self.created: dict[str, str] = {}
         self.ambiguous: set[str] = set()
 
-    def __call__(self, name: str, limit) -> str:
+    def __call__(self, name: str, limit, date: pd.Timestamp) -> str:
         alias = ALIASES.get(name, name)
         cands = (self.exact.get(name) or self.exact.get(alias) or self.loose.get(_key(alias)))
         if not cands:
@@ -148,8 +149,10 @@ class _Resolver:
             return fid
         if len(cands) == 1:
             return cands[0][0]
-        # Two fighters share the name (e.g. both Bruno Silvas): take the closest weight.
+        # Two fighters share the name (e.g. both Bruno Silvas): take the closest weight, among those
+        # of fighting age. The older Jean Silva was 46 when the younger one moved up a class.
         self.ambiguous.add(name)
+        cands = [c for c in cands if pd.isna(c[2]) or 18 <= (date - c[2]).days / 365.25 <= 45] or cands
         if pd.isna(limit):
             limit = 155
         return min(cands, key=lambda c: abs(c[1] - limit) if pd.notna(c[1]) else 999)[0]
@@ -182,7 +185,7 @@ def clean(raw: dict) -> tuple[dict[str, pd.DataFrame], dict]:
     resolve = _Resolver(fighters)
     names = r["BOUT"].str.split(" vs. ", n=1, expand=True)
     wc = pd.DataFrame([parse_weight_class(x) for x in r["WEIGHTCLASS"]])
-    ids = [[resolve(n, w) for n, w in zip(names[i], wc["weight_limit_lbs"])] for i in (0, 1)]
+    ids = [[resolve(*x) for x in zip(names[i], wc["weight_limit_lbs"], r["date"])] for i in (0, 1)]
 
     outcome = r["OUTCOME"]
     unexpected = set(outcome) - {"W/L", "L/W", "D/D", "NC/NC"}

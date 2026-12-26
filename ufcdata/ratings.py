@@ -22,6 +22,7 @@ PM = [f"pm_{k}_{s}" for k in PM_STATS for s in ("off", "def")] + ["pm_bt", "pm_b
 ACTIONS = {"ss": (60, 3), "sg": (30, 6), "dmg": (2, 3), "ko": (2, 3), "td": (4, 6), "ct": (4, 3),
            "sub": (2, 3), "sw": (2, 3)}
 SINCE, CORNERS_FROM = "2005-01-01", "2010-03-21"  # before March 2010 the source lists the winner first
+NEVER = pd.Timestamp("2200-01-01")  # stands in for a UFC debut that has not happened
 SK = [f"sk_{a}" for a in ACTIONS]
 SIDES = [f"{s}_{a}" for s in ("at", "df") for a in ACTIONS]  # high df_ = allows more than average
 CAREER = ["abt", "abtopp"]
@@ -152,7 +153,7 @@ def all_bouts(tables, espn) -> pd.DataFrame:
     first = pd.concat([fam.groupby("x").date.min(), fam.groupby("y").date.min()]).groupby(level=0).min()
     seen = pd.concat([T.x.map(first), T.y.map(first)], axis=1).min(axis=1)
     out = ~T.org.isin(["UFC", "dwcs", "tuf"])
-    T["seen"] = T.date.where(~out, seen.groupby(T.event).transform("min").fillna(pd.Timestamp("2200-01-01")))
+    T["seen"] = T.date.where(~out, seen.groupby(T.event).transform("min").fillna(NEVER))
     T["seen"] = T.seen.where(T.seen > T.date, T.date)
     return T
 
@@ -167,7 +168,7 @@ class Career:
         self.date, self.seen, self.out = T.date.values, T.seen.values, (T.org != "UFC").values
         u = T[T.org == "UFC"]
         first = pd.concat([u.groupby("x").date.min(), u.groupby("y").date.min()]).groupby(level=0).min()
-        self.first = first.reindex(self.ids).fillna(pd.Timestamp("2200-01-01")).values
+        self.first = first.reindex(self.ids).fillna(NEVER).values
         self.b = np.zeros(len(self.ids) + 1)
 
     def at(self, t0, until=None) -> pd.DataFrame:
@@ -281,7 +282,7 @@ class Current:
         bouts = all_bouts(tables, espn)
         career = Career(bouts, tables["fighters"])
         for _ in range(3):  # from a cold start the solver needs a few extra steps
-            rated = career.at(today, pd.Timestamp("2199-01-01"))
+            rated = career.at(today, NEVER)  # every card on file has been looked up, so none is hidden
         self.table = PlusMinus(tables).at(today).join(Skills(tables).at(today)).join(rated, how="outer")
         self.pre = pre_ufc(bouts)
 

@@ -6,6 +6,8 @@ This project pulls every UFC fight since 1993, cleans the data, trains a model o
 
 On 2,069 fights from 2023 to 2026, the current model picked the winner 66.3% of the time. The betting odds are still better. On the 1,788 of those fights that I have odds for, the odds picked 69.6% of winners and the model picked 66.9%. I would not use it to place real bets.
 
+On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository are from before that. With the correction, Version 3 picks 66.4% of winners instead of 66.3%.
+
 # The Three Versions
 The project has had three models. The rest of this repository refers to them by number.
 

@@ -12,12 +12,10 @@ def fetch_espn(data_dir, today: pd.Timestamp, fights: pd.DataFrame) -> tuple[lis
     folder = data_dir / "espn"
     t, days = espn.load(folder), lambda n: pd.Timedelta(days=n)
     first = pd.Timestamp("2001-01-01") if t["athletes"].empty else today - days(BACK)
-    past = pd.to_datetime(ledger.read("predictions").date)
-    waiting = past[past < today - days(BACK)]  # unscored predictions from before the usual window
-    if len(waiting) and first > waiting.min():
-        done = set(ledger.read("results").cid)
-        late = ledger.read("predictions").pipe(lambda p: p[~p.cid.isin(done)])
-        first = min(first, pd.to_datetime(late.date).min()) if len(late) else first
+    # Go further back for cards with no results at all. One fight missing from a scored card was called off.
+    p, done = ledger.read("predictions").drop_duplicates("cid", keep="last"), ledger.read("results")
+    late = p[~p.cid.isin(done.cid) & ~p.date.isin(done.date)]
+    first = min(first, pd.to_datetime(late.date).min()) if len(late) else first
     spans = pd.date_range(first, today + days(AHEAD), freq="180D")
     events = {e["id"]: e for s in spans for e in espn.scoreboard(s, min(s + days(180), today + days(AHEAD)))}
     events = list(events.values())

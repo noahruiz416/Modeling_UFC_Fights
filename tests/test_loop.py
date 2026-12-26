@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from ufcdata import apps, espn, experiments, ledger, ratings, store, upcoming
+from ufcdata import apps, espn, experiments, export, ledger, model, ratings, store, upcoming, update
 
 DAY = pd.Timestamp
 
@@ -76,6 +76,113 @@ def test_outside_fights_reach_the_right_fighter(built):
                                columns=espn.BOUTS)}
     pre = ratings.pre_ufc(ratings.all_bouts(t, e)).loc["al"]
     assert (pre.pn, pre.pw, pre.pl, pre.major) == (3, 1, 1, 3)  # the draw is no loss, the later fight is left out
+
+
+def test_an_announced_debutant_keeps_their_career_rating(built):
+    """Nobody on their old cards has reached the UFC yet, but training rows do count those cards."""
+    bout = lambda cid, d, y, w: [cid, "ev" + cid, "lfa", DAY(d), "99", y, w]
+    e = {"athletes": pd.DataFrame(columns=["espn_id", "fighter_id"]), "odds": pd.DataFrame(columns=espn.ODDS),
+         "bouts": pd.DataFrame([bout("a", "2018-01-01", "71", 1.), bout("b", "2019-01-01", "72", 1.)], columns=espn.BOUTS)}
+    r = ratings.Current(_tables(built), e, DAY("2020-06-01")).of("e99", 0).iloc[0]
+    assert r.abt > 0 and r.prew > 0
+
+
+def _flat_model(*_, spec=model.V3, **__):
+    """Every input counts the same. The fixture has too few fights to train on."""
+    names, n = [f for g in spec["groups"].values() for f in g], len(model.METHOD_FEATURES)
+    return {"features": names, "coef": [.01] * len(names), "groups": spec["groups"], "methods": model.METHODS,
+            "method_mean": [0] * n, "method_sd": [1] * n, "method_coef": [[0] * n] * 3, "method_intercept": [0] * 3,
+            "trained_through": "2020-03-01"}
+
+
+def _event(cid, red, blue, start="2030-01-10T22:00Z"):
+    """An announced card with one fight. red and blue are (name, ESPN id)."""
+    who = lambda k, o: {"id": k[1], "order": o, "athlete": {"displayName": k[0]}}
+    return {"id": "ev" + cid, "name": "UFC " + cid, "date": start, "status": {"type": {}},
+            "competitions": [{"id": cid, "competitors": [who(red, 1), who(blue, 2)], "status": {"type": {}},
+                              "type": {"abbreviation": "Lightweight"}}]}
+
+
+def test_debutants_bring_their_profile_but_not_a_namesakes(raw_dir, monkeypatch):
+    tott = pd.read_csv(raw_dir / "raw" / "ufc_fighter_tott.csv")
+    tott.loc[len(tott)] = tott.iloc[0].to_dict() | {"FIGHTER": "New Guy", "URL": "x/newguy", "DOB": "Jan 01, 2000"}
+    tott.to_csv(raw_dir / "raw" / "ufc_fighter_tott.csv", index=False)
+    (raw_dir / "espn").mkdir()
+    (raw_dir / "espn" / "athletes.csv").write_text("espn_id,fighter_id\n1,al\n2,bo\n")
+    monkeypatch.setattr(model, "train", _flat_model)
+    st = store.build(raw_dir, download=False)
+    cards, new, lines = export.cards(st, [_event("7", ("Al Ape", "1"), ("New Guy", "50")),
+                                          _event("8", ("Al Ape", "1"), ("Bo Bat", "51"))])
+    assert set(new) == {"e50", "e51"}  # the second Bo Bat is not the one who already fought in the UFC
+    assert str(st.bios["e50"]["dob"].date()) == "2000-01-01" and "dob" not in st.bios["e51"]
+    assert cards[0]["fights"][0]["b_id"] == "e50"
+
+
+def test_a_prediction_against_a_replaced_opponent_is_not_scored(tmp_path):
+    """Red still won, but against someone else. Scoring only the replacement's wins as void would favor the model."""
+    ev = _event("1", ("R", "10"), ("Late", "99"))
+    ev["competitions"][0]["status"]["type"]["completed"] = True
+    ev["competitions"][0]["competitors"][0]["winner"] = True
+    ledger.add_predictions([_line()], DAY("2030-01-08", tz="UTC"), tmp_path)
+    ledger.add_results(upcoming.results([ev]), tmp_path)
+    d = ledger.scored(tmp_path)
+    assert not d.done[0] and pd.isna(d.red_won[0])
+
+
+def test_a_card_that_already_happened_does_not_stop_the_update(raw_dir, monkeypatch):
+    """ESPN can leave a card open after its fights, or one that was called off, are behind us."""
+    monkeypatch.setattr(model, "train", _flat_model)
+    st = store.build(raw_dir, download=False)
+    cards, _, lines = export.cards(st, [_event("7", ("Al Ape", "1"), ("Bo Bat", "2"), "2020-03-01T22:00Z"),
+                                        _event("8", ("Al Ape", "1"), ("Bo Bat", "2"))])
+    assert [c["event"] for c in cards] == ["UFC 8"] and len(lines) == 1
+
+
+def test_a_cancelled_fight_does_not_widen_every_later_update(tmp_path, monkeypatch):
+    starts = []
+    monkeypatch.setattr(ledger, "LEDGER", tmp_path / "ledger")
+    monkeypatch.setattr(espn, "scoreboard", lambda a, b: starts.append(a) or [])
+    monkeypatch.setattr(ledger.read, "__defaults__", (tmp_path / "ledger",))
+    pd.DataFrame([["1", "al"]], columns=["espn_id", "fighter_id"]).pipe(
+        lambda a: espn.save(tmp_path / "espn", espn.load(tmp_path) | {"athletes": a}))
+    ledger.add_predictions([_line(), _line(cid="2")], DAY("2030-01-08", tz="UTC"), tmp_path / "ledger")
+    none = pd.DataFrame(columns=["date", "fighter_1", "fighter_2", "fighter_1_id", "fighter_2_id"])
+    update.fetch_espn(tmp_path, DAY("2031-01-10"), none)
+    assert min(starts) == DAY("2030-01-10")  # nothing is known about that card yet, so go back for it
+    ledger.add_results(pd.DataFrame([["1", "2030-01-10", "10"]], columns=["cid", "date", "winner"]), tmp_path / "ledger")
+    starts.clear()
+    update.fetch_espn(tmp_path, DAY("2031-01-10"), none)
+    assert min(starts) == DAY("2031-01-10") - pd.Timedelta(days=update.BACK)  # fight 2 was called off
+
+
+def test_outside_cards_are_read_again_until_they_have_results(monkeypatch):
+    read, today = [], pd.Timestamp.today().normalize()
+    bouts = pd.DataFrame([["1", "old", "lfa", today - pd.Timedelta(days=400), "1", "3", .5],
+                          ["2", "new", "lfa", today - pd.Timedelta(days=9), "1", "4", .5],
+                          ["3", "done", "lfa", today - pd.Timedelta(days=9), "1", "5", 1.]], columns=espn.BOUTS)
+    t = {"athletes": pd.DataFrame(columns=["espn_id", "fighter_id"]), "bouts": bouts}
+    monkeypatch.setattr(espn, "_log", lambda a: ["lfa/events/old", "lfa/events/new", "lfa/events/done"])
+    monkeypatch.setattr(espn, "_card", lambda r: read.append(r) or [["2", "new", "lfa", today, "1", "4", 1.]])
+    espn.update_careers(t, [_event("9", ("A", "1"), ("B", "2"))], pd.DataFrame(columns=["fighter_1", "fighter_2", "fighter_1_id", "fighter_2_id"]))
+    assert read == ["lfa/events/new"] and t["bouts"].set_index("cid").x_win["2"] == 1
+
+
+def test_a_new_profile_replaces_the_placeholder_id(monkeypatch):
+    """The source adds some profiles weeks after the fight, which changes that fighter's id."""
+    monkeypatch.setattr(espn, "_log", lambda a: [])
+    t = {"athletes": pd.DataFrame([["1", "unlisted-newguy"], ["2", "bo"]], columns=["espn_id", "fighter_id"]),
+         "bouts": pd.DataFrame(columns=espn.BOUTS)}
+    past = pd.DataFrame([[DAY("2029-01-01"), "New Guy", "abc123", "Bo Bat", "bo"]],
+                        columns=["date", "fighter_1", "fighter_1_id", "fighter_2", "fighter_2_id"])
+    espn.update_careers(t, [_event("9", ("New Guy", "1"), ("Bo Bat", "2"))], past)
+    assert t["athletes"].set_index("espn_id").fighter_id.to_dict() == {"1": "abc123", "2": "bo"}
+
+
+def test_comparison_without_any_shared_fights(tmp_path):
+    (tmp_path / "other_apps.csv").write_text("app,date,event,a,b,pick,score\n")
+    (tmp_path / "published.csv").write_text("app,since,right,total,as_of,source\n")
+    past = pd.DataFrame(columns=["a_name", "b_name", "date", "a_win", "market_a_win", "target_a_win"])
+    assert apps.compare(tmp_path, past)["same"]["n"] == 0
 
 
 def test_other_app_page():

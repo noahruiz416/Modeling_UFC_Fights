@@ -32,11 +32,12 @@ def cards(events: list[dict]) -> list[dict]:
 
 
 def results(events: list[dict]) -> pd.DataFrame:
-    """Finished UFC fights: which ESPN athlete won, or null for a draw or no contest."""
+    """Finished UFC fights: which ESPN athlete won, or null for a draw or no contest. x and y fought."""
     rows = []
     for ev in events:
         for c in ev["competitions"] if not espn.side_show(ev["name"]) else []:
             if c["status"]["type"].get("completed") and len(c.get("competitors", [])) == 2:
                 won = [k["id"] for k in c["competitors"] if k.get("winner") is True]
-                rows.append([c["id"], str(espn.day(ev["date"]).date()), won[0] if len(won) == 1 else None])
-    return pd.DataFrame(rows, columns=["cid", "date", "winner"])
+                rows.append([c["id"], str(espn.day(ev["date"]).date()), won[0] if len(won) == 1 else None,
+                             *(k["id"] for k in c["competitors"])])
+    return pd.DataFrame(rows, columns=["cid", "date", "winner", "x", "y"])

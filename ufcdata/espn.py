@@ -16,9 +16,12 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from .clean import _key
+
 SITE = "https://site.api.espn.com/apis/site/v2/sports/mma/ufc/scoreboard"
 CORE = "https://sports.core.api.espn.com/v2/sports/mma/"
 WORKERS = 6
+RECHECK = 60  # days
 BOUTS = ["cid", "event", "org", "date", "x", "y", "x_win"]
 ODDS = ["cid", "date", "red_id", "blue_id", "book", "red_ml", "blue_ml", "red_open", "blue_open"]
 # Best single line for a fair price, in order. "Live Odds" books move during the fight, so they are out.
@@ -140,13 +143,17 @@ def update_careers(t: dict, events: list[dict], fights: pd.DataFrame) -> int:
     """Read the logs of anyone on these cards and download the outside cards we have not seen."""
     ids = match(events, fights)
     a = t["athletes"].set_index("espn_id")
+    # Fighters without a profile get a placeholder id, which changes once the source adds the profile
+    now = {f"unlisted-{_key(n)}": i for s in "12" for n, i in zip(fights[f"fighter_{s}"], fights[f"fighter_{s}_id"])}
+    a["fighter_id"] = [now.get(i, i) for i in a.fighter_id]
     on_card = {k["id"] for e in events for c in e["competitions"] for k in c.get("competitors", [])
                if "TBA" not in k["athlete"].get("displayName", "")}
     for x in on_card:
         old = a.fighter_id.get(x) if x in a.index else None
         a.loc[x, "fighter_id"] = ids.get(x, old)
     logs = _many(_log, sorted(on_card))
-    have = set(t["bouts"].event)
+    b = t["bouts"]  # a card read before its results were in looks like all draws, so read it again for a while
+    have = set(b.event) - set(b.event[(b.x_win == .5) & (b.date > pd.Timestamp.today() - pd.Timedelta(days=RECHECK))])
     refs = {r for log in logs for r in log if not r.startswith("ufc/")}
     new = sorted(r for r in refs if r.split("/")[-1] not in have)
     rows = [b for card in _many(_card, new) for b in card if b]

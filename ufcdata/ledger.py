@@ -10,12 +10,12 @@ import pandas as pd
 LEDGER = Path(__file__).resolve().parent.parent / "ledger"
 COLUMNS = ["made_at", "starts", "date", "event", "cid", "red_espn", "blue_espn", "red", "blue", "v3", "v2",
            "market", "red_odds", "blue_odds", "book", "trained_through"]
-IDS = {c: str for c in ("cid", "red_espn", "blue_espn", "winner")}
+IDS = {c: str for c in ("cid", "red_espn", "blue_espn", "winner", "x", "y")}
 
 
 def read(name: str, folder: Path = LEDGER) -> pd.DataFrame:
     path = folder / f"{name}.csv"
-    cols = {"predictions": COLUMNS, "results": ["cid", "date", "winner"]}[name]
+    cols = {"predictions": COLUMNS, "results": ["cid", "date", "winner", "x", "y"]}[name]
     return pd.read_csv(path, dtype=IDS) if path.exists() else pd.DataFrame(columns=cols)
 
 
@@ -23,6 +23,8 @@ def _append(name: str, rows: pd.DataFrame, folder: Path) -> int:
     folder.mkdir(exist_ok=True)
     path = folder / f"{name}.csv"
     if len(rows):
+        if path.exists():
+            rows = rows.reindex(columns=pd.read_csv(path, nrows=0).columns)
         rows.to_csv(path, mode="a", header=not path.exists(), index=False)
     return len(rows)
 
@@ -47,8 +49,12 @@ def scored(folder: Path = LEDGER) -> pd.DataFrame:
     """The last prediction for each fight joined to its result. red_won is null until there is a winner."""
     p = read("predictions", folder)
     p = p[pd.to_datetime(p.made_at, utc=True) < pd.to_datetime(p.starts, utc=True)].drop_duplicates("cid", keep="last")
-    d = p.merge(read("results", folder)[["cid", "winner"]].assign(done=True), on="cid", how="left")
+    r = read("results", folder).reindex(columns=["cid", "winner", "x", "y"])
+    d = p.merge(r.assign(done=True), on="cid", how="left")
     d["done"] = d.done.eq(True)
     d["red_won"] = (d.winner == d.red_espn).astype(float).where(d.winner.notna())
-    d.loc[d.winner.notna() & (d.winner != d.red_espn) & (d.winner != d.blue_espn), ["red_won", "done"]] = [None, False]
-    return d
+    # A late replacement: the fight that was predicted never took place, whoever won
+    swapped = d.x.notna() & pd.Series([{r.x, r.y} != {r.red_espn, r.blue_espn} for r in d.itertuples()], d.index, bool)
+    swapped |= d.winner.notna() & (d.winner != d.red_espn) & (d.winner != d.blue_espn)
+    d.loc[swapped, ["red_won", "done"]] = [None, False]
+    return d.drop(columns=["x", "y"])

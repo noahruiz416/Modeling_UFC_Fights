@@ -20,6 +20,16 @@ def test_shared_names_resolve_by_weight_and_suffixes_match(built):
     assert f.loc["f1", "fighter_1_id"] == "al"
 
 
+def test_shared_names_prefer_someone_of_fighting_age():
+    """Jean Silva (145 lbs, born 1996) fought at 155 in 2024. The other one is 160 lbs and born in 1977."""
+    people = pd.DataFrame({"fighter_id": ["old", "young"], "name": "Jean Silva", "listed_weight_lbs": [160.0, 145.0],
+                           "dob": pd.to_datetime(["1977-10-08", "1996-12-27"])})
+    resolve = clean._Resolver(people)
+    assert resolve("Jean Silva", 155, pd.Timestamp("2024-07-13")) == "young"
+    assert resolve("Jean Silva", 155, pd.Timestamp("2006-01-01")) == "old"
+    assert resolve("Jean Silva", 155, pd.Timestamp("2060-01-01")) == "old"  # nobody fits: closest weight
+
+
 @pytest.mark.parametrize("fmt,rnd,clock,expected", [
     ("3 Rnd (5-5-5)", 3, 300, 900), ("1 Rnd + OT (12-3)", 2, 60, 780), ("No Time Limit", 1, 95, 95)])
 def test_duration(fmt, rnd, clock, expected):

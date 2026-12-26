@@ -55,17 +55,26 @@ def cards(st, events: list[dict]) -> tuple[list, dict, list]:
     odds = espn.market(st.espn).set_index("cid")
     v2 = model.train(st.tables["model_fights"], spec=model.V2)
     ours = st.espn["athletes"].dropna(subset="fighter_id").set_index("espn_id").fighter_id
+    taken = set(ours)
     for card in upcoming.cards(events):
-        when = pd.Timestamp(card["date"])
+        when, ahead = pd.Timestamp(card["date"]), []
         for f in card["fights"]:
             for side in "ab":
                 eid = f.pop(f"{side}_espn")
-                fid = ours.get(eid) or resolve(f[side], f["limit"])
+                fid = ours.get(eid)
+                if not fid:
+                    fid = resolve(f[side], f["limit"], when)
+                    if fid in taken:  # a namesake: that profile already belongs to another ESPN athlete
+                        fid = None
                 if fid not in st.states:  # their fights elsewhere are filed under the ESPN id
+                    bio = st.bios.get(fid, {})
                     fid = "e" + eid
                     new[fid] = (f[side], f["womens"], f["limit"])
-                    st.bios.setdefault(fid, {"name": f[side]})
+                    st.bios.setdefault(fid, bio | {"name": f[side]})
                 f[f"{side}_id"], f[f"{side}_espn"] = fid, eid
+            if any(s and s.last_date >= when for s in map(st.states.get, (f["a_id"], f["b_id"]))):
+                continue  # already fought, or it was called off and ESPN never closed the card
+            ahead.append(f)
             row = st.predict_row(f["a_id"], f["b_id"], when, f["limit"], f["womens"], f["rounds"], "a", f["top"])
             p = model.predict(st.model, row).iloc[0]
             f["p"] = _num(p["a_win"], 6)
@@ -80,7 +89,8 @@ def cards(st, events: list[dict]) -> tuple[list, dict, list]:
                           "v3": round(f["p"], 4), "v2": _num(model.predict(v2, row).a_win.iloc[0]), "market": o.get("p"),
                           "red_odds": o.get("a"), "blue_odds": o.get("b"), "book": o.get("book"),
                           "trained_through": st.model["trained_through"]})
-        out.append(card)
+        if ahead:
+            out.append(card | {"fights": ahead})
     return out, new, lines
 
 

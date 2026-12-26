@@ -1,12 +1,12 @@
 [
-{"name":"V.2","choose_loss":0.6532,"choose_acc":0.6154,"choose_n":2868,"check_loss":0.6339,"check_acc":0.6467,"check_n":2069,"odds_loss":0.6313,"odds_acc":0.6504,"odds_n":1788,"gain":0.0,"gain_se":0.0},
-{"name":"V.2 + red corner","choose_loss":0.6447,"choose_acc":0.6147,"choose_n":2868,"check_loss":0.631,"check_acc":0.6539,"check_n":2069,"odds_loss":0.6275,"odds_acc":0.6566,"odds_n":1788,"gain":0.0085,"gain_se":0.0022},
-{"name":"V.2 + red corner + opponent-adjusted stats","choose_loss":0.6405,"choose_acc":0.6273,"choose_n":2868,"check_loss":0.6256,"check_acc":0.6602,"check_n":2069,"odds_loss":0.6209,"odds_acc":0.665,"odds_n":1788,"gain":0.0128,"gain_se":0.0027},
-{"name":"V.2 + red corner + skill gaps","choose_loss":0.64,"choose_acc":0.6301,"choose_n":2868,"check_loss":0.6263,"check_acc":0.6535,"check_n":2069,"odds_loss":0.6224,"odds_acc":0.6588,"odds_n":1788,"gain":0.0132,"gain_se":0.0026},
-{"name":"V.2 + red corner + pre-UFC record","choose_loss":0.6413,"choose_acc":0.6262,"choose_n":2868,"check_loss":0.6284,"check_acc":0.6559,"check_n":2069,"odds_loss":0.6248,"odds_acc":0.6611,"odds_n":1788,"gain":0.0119,"gain_se":0.0027},
-{"name":"V.2 + red corner + all-promotion rating","choose_loss":0.6359,"choose_acc":0.6259,"choose_n":2868,"check_loss":0.6224,"check_acc":0.6622,"check_n":2069,"odds_loss":0.6192,"odds_acc":0.6683,"odds_n":1788,"gain":0.0173,"gain_se":0.0028},
-{"name":"V.3","choose_loss":0.6306,"choose_acc":0.6349,"choose_n":2868,"check_loss":0.6177,"check_acc":0.6631,"check_n":2069,"odds_loss":0.6132,"odds_acc":0.6689,"odds_n":1788,"gain":0.0226,"gain_se":0.0035},
-{"name":"V.3 without the red corner","choose_loss":0.636,"choose_acc":0.629,"choose_n":2868,"check_loss":0.6193,"check_acc":0.6689,"check_n":2069,"odds_loss":0.6151,"odds_acc":0.6767,"odds_n":1788,"gain":0.0173,"gain_se":0.0031},
-{"name":"XGBoost on the V.3 inputs","choose_loss":0.6391,"choose_acc":0.6301,"choose_n":2868,"check_loss":0.6255,"check_acc":0.6472,"check_n":2069,"odds_loss":0.6224,"odds_acc":0.651,"odds_n":1788,"gain":0.0141,"gain_se":0.0032},
-{"name":"Betting odds","choose_loss":null,"choose_acc":null,"choose_n":2868,"check_loss":null,"check_acc":null,"check_n":2069,"odds_loss":0.5917,"odds_acc":0.6957,"odds_n":1788,"gain":null,"gain_se":null}
+{"name":"V.2","choose_loss":0.6532,"choose_acc":0.6154,"choose_n":2868,"check_loss":0.6332,"check_acc":0.6477,"check_n":2069,"odds_loss":0.6311,"odds_acc":0.6506,"odds_n":1789,"gain":0.0,"gain_se":0.0},
+{"name":"V.2 + red corner","choose_loss":0.6447,"choose_acc":0.6147,"choose_n":2868,"check_loss":0.6303,"check_acc":0.6554,"check_n":2069,"odds_loss":0.6274,"odds_acc":0.6579,"odds_n":1789,"gain":0.0085,"gain_se":0.0022},
+{"name":"V.2 + red corner + opponent-adjusted stats","choose_loss":0.6405,"choose_acc":0.6273,"choose_n":2868,"check_loss":0.6249,"check_acc":0.6597,"check_n":2069,"odds_loss":0.6207,"odds_acc":0.6646,"odds_n":1789,"gain":0.0128,"gain_se":0.0027},
+{"name":"V.2 + red corner + skill gaps","choose_loss":0.64,"choose_acc":0.6301,"choose_n":2868,"check_loss":0.6256,"check_acc":0.653,"check_n":2069,"odds_loss":0.6223,"odds_acc":0.6579,"odds_n":1789,"gain":0.0132,"gain_se":0.0026},
+{"name":"V.2 + red corner + pre-UFC record","choose_loss":0.6413,"choose_acc":0.6262,"choose_n":2868,"check_loss":0.6277,"check_acc":0.6564,"check_n":2069,"odds_loss":0.6247,"odds_acc":0.6607,"odds_n":1789,"gain":0.0119,"gain_se":0.0027},
+{"name":"V.2 + red corner + all-promotion rating","choose_loss":0.6359,"choose_acc":0.6259,"choose_n":2868,"check_loss":0.6218,"check_acc":0.6626,"check_n":2069,"odds_loss":0.619,"odds_acc":0.6685,"odds_n":1789,"gain":0.0173,"gain_se":0.0028},
+{"name":"V.3","choose_loss":0.6306,"choose_acc":0.6349,"choose_n":2868,"check_loss":0.6169,"check_acc":0.6641,"check_n":2069,"odds_loss":0.613,"odds_acc":0.6696,"odds_n":1789,"gain":0.0226,"gain_se":0.0035},
+{"name":"V.3 without the red corner","choose_loss":0.636,"choose_acc":0.629,"choose_n":2868,"check_loss":0.6186,"check_acc":0.6704,"check_n":2069,"odds_loss":0.6149,"odds_acc":0.6775,"odds_n":1789,"gain":0.0173,"gain_se":0.0031},
+{"name":"XGBoost on the V.3 inputs","choose_loss":0.6391,"choose_acc":0.6301,"choose_n":2868,"check_loss":0.625,"check_acc":0.6481,"check_n":2069,"odds_loss":0.622,"odds_acc":0.6512,"odds_n":1789,"gain":0.0141,"gain_se":0.0032},
+{"name":"Betting odds","choose_loss":null,"choose_acc":null,"choose_n":2868,"check_loss":null,"check_acc":null,"check_n":2069,"odds_loss":0.5918,"odds_acc":0.6959,"odds_n":1789,"gain":null,"gain_se":null}
 ]

@@ -93,6 +93,8 @@ Jump to section:
 ## Quantitative analyses
 
 ### Unitary results:
+On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository are from before that. With the correction, Version 3 picks 66.4% of winners instead of 66.3%. The model for how fights end was also replaced that day. On 2,065 fights from 2023 to 2026, its log loss over the six possible outcomes went from 1.566 to 1.550.
+
 - Results on 2,069 fights from 2023 to 2026:
 
 | | Version 3 | Version 2 |
