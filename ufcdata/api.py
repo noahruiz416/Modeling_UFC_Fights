@@ -2,7 +2,6 @@
 import hmac
 import json
 import os
-import threading
 from contextlib import asynccontextmanager
 from datetime import date as Date
 from pathlib import Path
@@ -10,15 +9,15 @@ from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import db, service, store
 from .clean import WEIGHT_LIMITS
 
-_refresh_lock = threading.Lock()
 WEB = Path(__file__).parent / "web"
 OPEN = ("/", "/v1/health", "/docs", "/openapi.json", "/favicon.ico")  # these work without a key
 
@@ -44,10 +43,16 @@ if not KEY:  # without a key, only answer to this computer's own names, so a web
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 
 
+ORIGINS = [o.strip() for o in os.environ.get("UFC_CORS", "").split(",") if o.strip()]
+
+
 @app.middleware("http")
 async def check_key(request: Request, call_next):
-    """With UFC_API_KEY set, every call needs it, as X-API-Key or as a bearer token."""
-    path = request.url.path
+    """With UFC_API_KEY set, every call needs it, as X-API-Key or as a bearer token. Without one, other websites can't change anything."""
+    path, origin = request.url.path, request.headers.get("origin")
+    if not KEY and origin and request.method not in ("GET", "HEAD", "OPTIONS") and not {origin, "*"} & set(ORIGINS) \
+            and origin.split("//")[-1] != request.headers.get("host"):
+        return JSONResponse({"detail": {"message": "Another website can't do this. Add it to UFC_CORS to allow it."}}, 403)
     if KEY and request.method != "OPTIONS" and path not in OPEN and not path.startswith("/web/"):
         sent = request.headers.get("x-api-key") or request.headers.get("authorization", "").removeprefix("Bearer ")
         if not hmac.compare_digest(sent.encode(), KEY.encode()):
@@ -55,8 +60,16 @@ async def check_key(request: Request, call_next):
     return await call_next(request)
 
 
-if ORIGINS := [o.strip() for o in os.environ.get("UFC_CORS", "").split(",") if o.strip()]:
+if ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request: Request, e: RequestValidationError):
+    """Say what is wrong without repeating the input, which can be huge or impossible to write as JSON."""
+    return Response(json.dumps({"detail": [{k: x[k] for k in ("type", "loc", "msg")} for x in e.errors()]}), 422, media_type="application/json")
+
+
 app.include_router(service.router)
 app.mount("/web", StaticFiles(directory=WEB), name="web")
 
@@ -257,8 +270,8 @@ def dataset(name: Literal["events", "fighters", "fights", "rounds", "fighter_fig
 @app.post("/refresh")
 def refresh(request: Request):
     """Pull the latest source files and rebuild. On failure the current data stays live."""
-    if not _refresh_lock.acquire(blocking=False):
-        raise HTTPException(409, "A refresh is already running")
+    if not service._updating.acquire(blocking=False):
+        raise HTTPException(409, {"message": "An update is already running."})
     try:
         st = store.build(store.DATA_DIR)
         fresh = service.Live(st)
@@ -268,5 +281,5 @@ def refresh(request: Request):
     except Exception as e:
         raise HTTPException(502, f"Refresh failed, still serving the previous data: {e}")
     finally:
-        _refresh_lock.release()
+        service._updating.release()
     return request.app.state.store.report

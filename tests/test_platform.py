@@ -254,8 +254,40 @@ def test_yesterdays_card_is_not_a_booking(client):
     assert client.get(f"/v1/predictions/{i}").json()["starts"] is None
 
 
+def test_strange_values_get_a_useful_answer(client):
+    def send(path, body):
+        r = client.post(path, content=body, headers={"Content-Type": "application/json"})
+        assert r.status_code == 422 and r.json()["detail"][0]["msg"], body
+        return r
+    for bad in ('"rounds": NaN', '"rounds": 1e999', '"app": "\\ud800"', '"\\ud800": 1'):
+        send("/v1/predictions", '{"a": "al", "b": "bo", %s}' % bad)
+    i = ask(client).json()["id"]
+    for bad in ('"stake": NaN, "odds": 2', '"stake": 5, "odds": 1e999', '"note": "\\ud800"'):
+        send("/v1/picks", '{"prediction_id": "%s", "side": "a", %s}' % (i, bad))
+    assert len(send("/v1/predictions", '{"a": "%s", "b": "bo"}' % ("x" * 100000)).content) < 500  # does not send it all back
+    assert client.get(f"/v1/predictions?offset={10 ** 30}").status_code == 422
+
+
 def test_letters_that_are_not_accents(client):
     L = app.state.live
     L.names["janblachowicz"] = ["al"]
     assert L.find("Jan Błachowicz") == "al"
     assert client.post("/v1/predictions", json={"a": "  ", "b": "bo"}).json()["detail"]["did_you_mean"] == []
+
+
+def test_other_websites_cannot_change_anything(client, monkeypatch):
+    ran = []
+    monkeypatch.setattr(service, "start_update", lambda a: ran.append(1) or True)
+    for sent in ({"Origin": "https://evil.com"}, {"Origin": "null"}):
+        assert client.post("/v1/update", headers=sent).status_code == 403
+        assert client.post("/refresh", headers=sent).status_code == 403
+    assert not ran
+    assert client.post("/v1/update", headers={"Origin": "http://testserver"}).status_code == 202
+    assert client.post("/v1/update").status_code == 202
+
+
+def test_refresh_waits_for_an_update(client, monkeypatch):
+    monkeypatch.setattr(store, "build", lambda *a, **k: pytest.fail("ran during an update"))
+    with service._updating:
+        assert client.post("/refresh").status_code == 409
+        assert client.post("/v1/update").status_code == 409
