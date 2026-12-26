@@ -75,6 +75,7 @@ Below is what you will find in each folder of this repository.
 - [Model Comparison](Docs/Model_Comparison.md): all three versions on the same fights
 - [User Guide](Docs/UserGuide.md): how to use the web app
 - [API Guide](Docs/API.md): how to call the model from other programs, what gets saved, and how to host it
+- [Release Notes](Docs/Release_Notes.md): what changed and what to know before upgrading
 - [First paper](Docs/Paper.md): how Version 3 was built, what worked, and how to read its weights
 - [Second paper](Docs/Paper_Styles.md): fighter archetypes, neural networks and why I kept the simpler model
 
