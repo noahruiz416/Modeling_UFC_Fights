@@ -252,3 +252,10 @@ def test_yesterdays_card_is_not_a_booking(client):
     assert client.post("/v1/predictions", json={"cid": "77"}).status_code == 404
     i = ask(client).json()["id"]
     assert client.get(f"/v1/predictions/{i}").json()["starts"] is None
+
+
+def test_letters_that_are_not_accents(client):
+    L = app.state.live
+    L.names["janblachowicz"] = ["al"]
+    assert L.find("Jan Błachowicz") == "al"
+    assert client.post("/v1/predictions", json={"a": "  ", "b": "bo"}).json()["detail"]["did_you_mean"] == []

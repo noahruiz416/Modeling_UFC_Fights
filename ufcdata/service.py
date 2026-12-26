@@ -84,7 +84,7 @@ class Live:
         if hits:
             raise HTTPException(409, {"message": f"Several fighters are named {ref!r}. Use an id.",
                                       "candidates": [_public(r) for r in self.index if r["id"] in hits]})
-        close = self.search(ref, 5)
+        close = self.search(ref, 5) if ref.strip() else []
         raise HTTPException(404, {"message": f"No fighter named {ref!r}.", "did_you_mean": [r["name"] for r in close]})
 
     def search(self, q: str, limit: int) -> list[dict]:
@@ -327,7 +327,7 @@ def predict_many(request: Request, batch: Batch):
 @router.get("/predictions")
 def history(status: Literal["waiting", "graded"] | None = None, source: Literal["asked", "card"] | None = None,
             q: str = Query("", max_length=100, description="Fighter, event or app"), picks: bool = False,
-            limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+            limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0, le=10**9)):
     """Everything saved, newest first."""
     where, args = ["1"], []
     if status:
