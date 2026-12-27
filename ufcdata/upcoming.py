@@ -26,8 +26,9 @@ def cards(events: list[dict]) -> list[dict]:
             fights = fights[::-1]  # the feed lists the main event last
             for i, f in enumerate(fights):
                 f["top"] = i < 2
-            out.append({"event": ev["name"], "date": str(espn.day(ev["date"]).date()), "start": ev["date"],
-                        "fights": fights})
+            # The card's own time can be hours after its first fight
+            start = min([ev["date"], *(c["date"] for c in ev["competitions"] if c.get("date"))], key=pd.Timestamp)
+            out.append({"event": ev["name"], "date": str(espn.day(ev["date"]).date()), "start": start, "fights": fights})
     return out
 
 

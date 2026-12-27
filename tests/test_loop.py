@@ -139,6 +139,15 @@ def test_a_prediction_against_a_replaced_opponent_is_not_scored(tmp_path):
     assert not d.done[0] and pd.isna(d.red_won[0])
 
 
+def test_the_ledger_closes_at_the_first_fight_not_the_main_card():
+    """ESPN gave UFC 287 the time of its main card, four hours after the first fight."""
+    ev = _event("1", ("R", "10"), ("B", "20"), "2023-04-09T02:00Z")
+    ev["competitions"][0]["date"] = "2023-04-09T02:00Z"
+    ev["competitions"].insert(0, ev["competitions"][0] | {"id": "2", "date": "2023-04-08T22:00Z"})
+    [card] = upcoming.cards([ev])
+    assert (card["start"], card["date"]) == ("2023-04-08T22:00Z", "2023-04-08")
+
+
 def test_a_card_that_already_happened_does_not_stop_the_update(raw_dir, monkeypatch):
     """ESPN can leave a card open after its fights, or one that was called off, are behind us."""
     monkeypatch.setattr(model, "train", _flat_model)
