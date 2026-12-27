@@ -4,6 +4,9 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter, Retry
+
+from . import clean
 
 BASE_URL = os.environ.get(
     "UFC_SOURCE_URL", "https://raw.githubusercontent.com/Greco1899/scrape_ufc_stats/main"
@@ -30,20 +33,26 @@ def _read(path: Path) -> pd.DataFrame:
 
 def download(raw_dir: Path) -> None:
     """Fetch every file, and only replace the old copies once all of them check out."""
-    raw_dir.mkdir(parents=True, exist_ok=True)
-    pending = []
+    new = raw_dir / "new"
+    new.mkdir(parents=True, exist_ok=True)
+    session = requests.Session()
+    session.mount("https://", HTTPAdapter(max_retries=Retry(3, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])))
     for name, required in REQUIRED.items():
-        resp = requests.get(f"{BASE_URL}/{name}.csv", timeout=60)
+        resp = session.get(f"{BASE_URL}/{name}.csv", timeout=60)
         resp.raise_for_status()
-        tmp = raw_dir / f"{name}.csv.tmp"
-        tmp.write_bytes(resp.content)
-        df = pd.read_csv(tmp, dtype=str)
+        path, old = new / f"{name}.csv", raw_dir / f"{name}.csv"
+        path.write_bytes(resp.content)
+        df = pd.read_csv(path, dtype=str)
         missing = required - set(df.columns)
         if missing or df.empty:
             raise ValueError(f"{name}.csv looks wrong (rows={len(df)}, missing columns={missing})")
-        pending.append((tmp, raw_dir / f"{name}.csv"))
-    for tmp, final in pending:
-        os.replace(tmp, final)
+        # The files only grow. A short one would retrain the model on part of the history
+        had = len(pd.read_csv(old, dtype=str)) if old.exists() else 0
+        if len(df) < .95 * had:
+            raise ValueError(f"{name}.csv has {len(df)} rows, but the saved copy has {had}. If that is right, delete {old}")
+    clean.clean(read_raw(new))  # a value it does not know would also stop the server from starting again
+    for name in REQUIRED:
+        os.replace(new / f"{name}.csv", raw_dir / f"{name}.csv")
 
 
 def read_raw(raw_dir: Path) -> dict[str, pd.DataFrame]:

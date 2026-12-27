@@ -6,6 +6,7 @@ Three small tables are kept in data/espn so an update only downloads what is new
   odds.csv      opening and latest moneyline per UFC fight, from one bookmaker
 ESPN's own win-loss records are never used. They show today's record on old fights.
 """
+import os
 import re
 import time
 import unicodedata
@@ -91,7 +92,9 @@ def save(folder: Path, t: dict) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     keys = {"athletes": ["espn_id"], "bouts": ["date", "cid"], "odds": ["date", "cid"]}
     for name, k in keys.items():
-        t[name].sort_values(k).to_csv(folder / f"{name}.csv", index=False)
+        tmp = folder / f"{name}.tmp"  # these take a long time to download, so never leave one half written
+        t[name].sort_values(k).to_csv(tmp, index=False)
+        os.replace(tmp, folder / f"{name}.csv")
 
 
 def match(events: list[dict], fights: pd.DataFrame) -> dict[str, str]:

@@ -31,6 +31,8 @@ def run(download: bool = True, on_store=None) -> dict:
     today = (now - pd.Timedelta(hours=5)).tz_localize(None).normalize()
     base = store.build(download=download, rate=False)
     events, report = fetch_espn(store.DATA_DIR, today, base.tables["fights"])
+    if not events:  # there are always some, and going on would empty the page of upcoming cards
+        raise ValueError("ESPN returned no UFC cards, so nothing was changed")
     done = upcoming.confirm(upcoming.results(events), base.tables["fights"], espn.load(store.DATA_DIR / "espn")["athletes"])
     report["new_results"] = ledger.add_results(done)
     st = store.build(download=False, refresh_ratings=True)

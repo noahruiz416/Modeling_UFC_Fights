@@ -1,8 +1,11 @@
+import io
+from types import SimpleNamespace
+
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ufcdata import clean, features, redblue, store
+from ufcdata import clean, features, redblue, source, store
 from ufcdata.api import app
 
 
@@ -108,6 +111,24 @@ def test_failed_refresh_keeps_serving(client, monkeypatch):
     monkeypatch.setattr(store.source, "download", boom)
     assert client.post("/refresh").status_code == 502
     assert client.get("/status").json()["fights"] == 4
+
+
+@pytest.mark.parametrize("name, change, why", [
+    ("ufc_fight_results", lambda d: d.head(2), "has 2 rows"),  # a page that stopped halfway
+    ("ufc_fight_results", lambda d: d.assign(OUTCOME=None), "OUTCOME"),
+    ("ufc_fight_stats", lambda d: d.drop(columns="KD"), "KD"),
+])
+def test_a_bad_download_leaves_the_saved_files_alone(raw_dir, monkeypatch, name, change, why):
+    good = {f.name: f.read_bytes() for f in (raw_dir / "raw").glob("*.csv")}
+
+    def get(self, url, **k):
+        body = good[url.rsplit("/", 1)[1]]
+        body = change(pd.read_csv(io.BytesIO(body), dtype=str)).to_csv(index=False).encode() if name in url else body
+        return SimpleNamespace(content=body, raise_for_status=lambda: None)
+    monkeypatch.setattr(source.requests.Session, "get", get)
+    with pytest.raises(ValueError, match=why):
+        source.download(raw_dir / "raw")
+    assert good == {f.name: f.read_bytes() for f in (raw_dir / "raw").glob("*.csv")}
 
 
 def test_one_sided_missing_bio_is_blanked_on_both_sides():

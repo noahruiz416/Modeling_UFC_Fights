@@ -183,6 +183,16 @@ def test_a_card_that_already_happened_does_not_stop_the_update(raw_dir, monkeypa
     assert [c["event"] for c in cards] == ["UFC 8"] and len(lines) == 1
 
 
+def test_an_empty_feed_does_not_empty_the_app(raw_dir, monkeypatch):
+    build = store.build
+    monkeypatch.setattr(store, "DATA_DIR", raw_dir)
+    monkeypatch.setattr(store, "build", lambda **k: build(raw_dir, **k))
+    monkeypatch.setattr(espn, "scoreboard", lambda *a: [])
+    monkeypatch.setattr(upcoming, "results", lambda *a: pytest.fail("went on without any cards"))
+    with pytest.raises(ValueError, match="no UFC cards"):
+        update.run(download=False)
+
+
 def test_a_cancelled_fight_does_not_widen_every_later_update(tmp_path, monkeypatch):
     starts = []
     monkeypatch.setattr(ledger, "LEDGER", tmp_path / "ledger")
