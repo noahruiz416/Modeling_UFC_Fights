@@ -38,14 +38,14 @@ Version 3 is the baseline throughout this paper. Every alternative is described 
 
 ### 1.2 Terms used throughout
 
-- **Archetype** is one of six groups of fighters with similar career statistics. Section 3 explains how they are found.
-- **Resampling** a fighter means drawing their own fights again at random, so some count twice and some not at all, and placing them again. A label that survives this does not depend on one or two fights.
-- **Log loss** scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693. Version 3 scores 0.618 on the 2023 to 2026 fights.
-- **Gain** is the amount by which a model lowers log loss compared with Version 3. A negative gain means it did worse.
-- **Standard error (SE)** measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
-- **Neural network** is a model that passes its inputs through layers of adjustable weights. This lets it learn curves and combinations that a plain weighted sum cannot.
-- **Fighter vector** is a short list of numbers that a network learns as a summary of one fighter.
-- **Even fight** means one Version 3 would call 50-50. We use it as a common reference when converting effects to percentage points.
+- Archetype is one of six groups of fighters with similar career statistics. Section 3 explains how they are found.
+- Resampling a fighter means drawing their own fights again at random, so some count twice and some not at all, and placing them again. A label that survives this does not depend on one or two fights.
+- Log loss scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693. Version 3 scores 0.618 on the 2023 to 2026 fights.
+- Gain is the amount by which a model lowers log loss compared with Version 3. A negative gain means it did worse.
+- Standard error (SE) measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
+- Neural network is a model that passes its inputs through layers of adjustable weights. This lets it learn curves and combinations that a plain weighted sum cannot.
+- Fighter vector is a short list of numbers that a network learns as a summary of one fighter.
+- Even fight means one Version 3 would call 50-50. We use it as a common reference when converting effects to percentage points.
 
 ## 2 How we tested
 
@@ -370,16 +370,16 @@ It is often assumed that a model which is harder to explain will produce better 
 
 Finding no improvement can mean that there is no effect or that the test could not detect it. To distinguish between the two, we planted fake style effects of known size in the data and checked how often our tests found them. We did this for the earlier style groups. With six archetypes there are fewer fights per pairing, so small effects are even harder to detect.
 
-- **Large effects would have been found.** When the opponent’s group typically shifted an even fight by about seven points, the test caught it 90% of the time.
-- **Small effects could be hiding.** Shifts of about half that size were caught in only 15% to 55% of trials, depending on the form they took. A real but modest style effect is still possible.
+- Large effects would have been found. When the opponent’s group typically shifted an even fight by about seven points, the test caught it 90% of the time.
+- However, small effects could still be hidden. Shifts of about half that size were caught in only 15% to 55% of trials, depending on the form they took. A real but modest style effect is still possible.
 
 Other limits apply:
 
-- **Our statistics may miss what matters.** We have counts of strikes and takedowns, not footwork, timing or stance switching. A style that is visible only on film is not captured.
-- **Styles change.** We describe a fighter by their past. A fighter who recently changed training camps is still described by their earlier fights.
-- **The data are small for neural networks.** There were 6,383 fights to learn from before the test years began. Networks tend to need more, and simple methods are often hard to beat on tables of this size ([Grinsztajn et al.](https://arxiv.org/abs/2207.08815), 2022). A different design or more data could change the result.
-- **The baseline had an advantage.** Version 3’s inputs were chosen partly on the 2017 to 2022 fights, which makes it harder to beat there. The later fights do not have that problem.
-- **The final test cannot be reused.** These seven models have now been scored on 2023 to 2026. Any further idea needs fights that have not happened yet.
+- Our statistics may miss what matters. We have counts of strikes and takedowns, not footwork, timing or stance switching. A style that is visible only on film is not captured.
+- Styles change, though we describe a fighter by their past. A fighter who recently changed training camps is still described by their earlier fights.
+- The data are small for neural networks. There were 6,383 fights to learn from before the test years began. Networks tend to need more, and simple methods are often hard to beat on tables of this size ([Grinsztajn et al.](https://arxiv.org/abs/2207.08815), 2022). A different design or more data could change the result.
+- The baseline had an advantage. Version 3’s inputs were chosen partly on the 2017 to 2022 fights, which makes it harder to beat there. The later fights do not have that problem.
+- The final test cannot be reused, since these seven models have now been scored on 2023 to 2026. Any further idea needs fights that have not happened yet.
 
 ## 9 Conclusion
 

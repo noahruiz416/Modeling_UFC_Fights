@@ -38,13 +38,13 @@ This paper compares Version 3 with Version 2. Version 1 is described for context
 
 ### 1.2 Terms used throughout
 
-- **Log loss** scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693.
-- **Held-out fights** are the 2023 to 2026 fights, which were not used to choose between models.
-- **Elo-style rating** is a single strength number that rises after a win and falls after a loss, by more when the result is a surprise.
-- **Bradley-Terry rating** is similar, but all fighters’ strengths are estimated together from everyone’s results.
-- **XGBoost** is a widely used method that builds many small decision trees, each correcting the errors of the ones before it.
-- **Markov chain** here means a simulator that moves a fight between positions, such as standing or being controlled, one short step at a time.
-- **Standard error (SE)** measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
+- Log loss scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693.
+- Held-out fights are the 2023 to 2026 fights, which were not used to choose between models.
+- Elo-style rating is a single strength number that rises after a win and falls after a loss, by more when the result is a surprise.
+- Bradley-Terry rating is similar, but all fighters’ strengths are estimated together from everyone’s results.
+- XGBoost is a widely used method that builds many small decision trees, each correcting the errors of the ones before it.
+- Markov chain here means a simulator that moves a fight between positions, such as standing or being controlled, one short step at a time.
+- Standard error (SE) measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
 
 ## 2 Related work
 
@@ -329,12 +329,12 @@ A [second paper](Paper_Styles.md) tests whether fighter archetypes or neural net
 
 Several limits apply:
 
-- **The held-out period had been used before.** Earlier versions of the model had been scored on 2023 to 2026. The final specification was frozen before its own held-out evaluation, which gave a log loss of 0.6187. We then completed the ESPN data, and the score became 0.6177. That correction was made after seeing the first result.
-- **Many configurations were tried.** Selection-period gains are inflated by that search. The held-out gains are the fairer estimate.
-- **Intervals are partial.** They reflect sampling of event dates, not uncertainty from model selection or data errors.
-- **Records are incomplete.** Rebuilt pre-UFC records matched the reference record exactly for 81% of fighters.
-- **The betting test is simplified.** It uses one price per fight and ignores stake limits and price movement. Fights without prices are excluded.
-- **Finish methods are not evaluated.** The software also predicts knockout, submission or decision, but this paper makes no claim about those forecasts.
+- The held-out period had been used before, since earlier versions of the model had been scored on 2023 to 2026. The final specification was frozen before its own held-out evaluation, which gave a log loss of 0.6187. We then completed the ESPN data, and the score became 0.6177. That correction was made after seeing the first result.
+- Many configurations were tried, and the selection-period gains are inflated by that search. Because of this, the held-out gains are the fairer estimate.
+- The intervals are partial. They reflect sampling of event dates, not uncertainty from model selection or data errors.
+- The records are incomplete. Rebuilt pre-UFC records matched the reference record exactly for 81% of fighters.
+- The betting test is simplified, since it uses one price per fight and ignores stake limits and price movement. Fights without prices are excluded.
+- Finish methods are not evaluated. The software also predicts knockout, submission or decision, but this paper makes no claim about those forecasts.
 
 A prospective test avoids the first two problems. Predictions for upcoming fights are now logged before each event, beginning with the card on January 16, 2027.
 

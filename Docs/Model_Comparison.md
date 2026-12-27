@@ -33,10 +33,10 @@ Version 3 picks Red more often than Version 2 because the red corner is now an i
 Version 1 was also too confident. On its most confident picks it gave the fighter an 88% chance on average, however those fighters only won 59% of the time. For comparison, when Version 2 gave a fighter around 74%, they won 77% of the time.
 
 ## Why did Version 1 report 71% accuracy?
-- **Red always won before March 2010.** The source lists the winner first for these fights, and that fighter became the red corner. Around 16% of the test data came from this period
-- **The data was split at random.** The model was tested on fights from the same years that it was trained on, instead of future fights
-- **Always picking Red already got 65.5% on that test data.** Because of this, 71% was only an improvement of around 5 points
-- **Missing reach was imputed with 0.** When only one fighter had a reach listed, that fighter won 95% of the time (2010 and on), so a 0 told the model who lost
+- Red always won before March 2010, since the source lists the winner first for these fights and that fighter became the red corner. Around 16% of the test data came from this period
+- The data was split at random. Because of this, the model was tested on fights from the same years that it was trained on, instead of future fights
+- Always picking Red already got 65.5% on that test data. Because of this, 71% was only an improvement of around 5 points
+- Missing reach was imputed with 0. When only one fighter had a reach listed, that fighter won 95% of the time (2010 and on), so a 0 told the model who lost
 
 The original also used SMOTE, a method that generates extra training examples to even out the number of Red and Blue wins. It made the model favor Red and become too confident. After retraining on the original data without it, the model went from picking Red 87% of the time to 58%.
 
