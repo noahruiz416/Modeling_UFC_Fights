@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse as sp
 from scipy.sparse.linalg import cg, splu, spsolve
+from threadpoolctl import threadpool_limits
 
 PM_STATS = ["sig", "kd", "td", "ctrl", "head", "subs"]
 PM = [f"pm_{k}_{s}" for k in PM_STATS for s in ("off", "def")] + ["pm_bt", "pm_bt_fast"]
@@ -23,6 +24,7 @@ ACTIONS = {"ss": (60, 3), "sg": (30, 6), "dmg": (2, 3), "ko": (2, 3), "td": (4, 
            "sub": (2, 3), "sw": (2, 3)}
 SINCE, CORNERS_FROM = "2005-01-01", "2010-03-21"  # before March 2010 the source lists the winner first
 NEVER = pd.Timestamp("2200-01-01")  # stands in for a UFC debut that has not happened
+AWAY, AFTER = pd.Timedelta(days=1000), pd.Timedelta(days=180)  # see form()
 SK = [f"sk_{a}" for a in ACTIONS]
 SIDES = [f"{s}_{a}" for s in ("at", "df") for a in ACTIONS]  # high df_ = allows more than average
 CAREER = ["abt", "abtopp"]
@@ -75,7 +77,7 @@ class PlusMinus:
         for name in PM_STATS:
             y = self.y[name].to_numpy(float)[k]
             ok = np.isfinite(y)
-            b = lu.solve(X.T @ (w * np.where(ok, y - np.average(y[ok], weights=w[ok]), 0)))
+            b = lu.solve(X.T @ (w * np.where(ok, y - (np.average(y[ok], weights=w[ok]) if ok.any() else 0), 0)))
             out[f"pm_{name}_off"], out[f"pm_{name}_def"] = b[:n_f], b[n_f:]
         k = self.wdate < np.datetime64(t0)
         age, n = _age(t0, self.wdate[k]), k.sum()
@@ -241,10 +243,11 @@ def _walk(job):
     """Rate both fighters before each period. Returns one frame per side."""
     rater, periods = job
     out = {"a": [], "b": []}
-    for args, a, b, index in periods:
-        r = rater.at(*args)
-        out["a"].append(r.reindex(a).set_index(index))
-        out["b"].append(r.reindex(b).set_index(index))
+    with threadpool_limits(1):  # the jobs already run side by side, and extra threads only get in each other's way
+        for args, a, b, index in periods:
+            r = rater.at(*args)
+            out["a"].append(r.reindex(a).set_index(index))
+            out["b"].append(r.reindex(b).set_index(index))
     return {s: pd.concat(v) for s, v in out.items()}
 
 
@@ -269,6 +272,24 @@ def build(model_fights: pd.DataFrame, tables: dict, espn: dict) -> pd.DataFrame:
                       corner(red, debut.values, f.card_position.values <= 2, m.index)], axis=1)
 
 
+def form(tables: dict, espn: dict, today: pd.Timestamp) -> pd.DataFrame:
+    """Ratings as they stood about 180 days after the last fight, for everyone who has been away for years.
+
+    Old fights count for less with time, so today's ratings pull a retired fighter toward the average.
+    """
+    f = tables["fights"]
+    last = pd.concat([f.groupby(f"fighter_{k}_id").date.max() for k in (1, 2)]).groupby(level=0).max()
+    last = last[today - last > AWAY - pd.Timedelta(days=100)]  # a margin, since this is only refreshed with new data
+    months = [((p.start_time,), i.index, i.index, i.index) for p, i in last.groupby((last + AFTER).dt.to_period("M"))]
+    if not months:
+        return pd.DataFrame(columns=PM + SK + SIDES + CAREER, dtype=float)
+    jobs = [(PlusMinus(tables), months[k::2]) for k in (0, 1) if months[k::2]]  # the slow one, so it is split in two
+    jobs += [(Skills(tables), months), (Career(all_bouts(tables, espn), tables["fighters"]), [((*t, NEVER), *i) for t, *i in months])]
+    with ProcessPoolExecutor(min(len(jobs), os.cpu_count() or 1)) as ex:
+        done = [d["a"] for d in ex.map(_walk, jobs)]
+    return pd.concat([pd.concat(done[:-2]), *done[-2:]], axis=1)
+
+
 def corner(red, debut, top_two, index) -> pd.DataFrame:
     """red: 1 when fighter a has the red corner, -1 when b does, 0 when unknown."""
     red = np.asarray(red, float)
@@ -278,7 +299,8 @@ def corner(red, debut, top_two, index) -> pd.DataFrame:
 class Current:
     """Every fighter's ratings as of one day, for upcoming fights and the app."""
 
-    def __init__(self, tables: dict, espn: dict, today: pd.Timestamp):
+    def __init__(self, tables: dict, espn: dict, today: pd.Timestamp, form: pd.DataFrame | None = None):
+        self.today, self.form = today, form
         bouts = all_bouts(tables, espn)
         career = Career(bouts, tables["fighters"])
         for _ in range(3):  # from a cold start the solver needs a few extra steps
@@ -286,8 +308,10 @@ class Current:
         self.table = PlusMinus(tables).at(today).join(Skills(tables).at(today)).join(rated, how="outer")
         self.pre = pre_ufc(bouts)
 
-    def of(self, fid: str, ufc_fights: int) -> pd.DataFrame:
-        r = self.table.reindex([fid])
+    def of(self, fid: str, ufc_fights: int, day: pd.Timestamp | None = None) -> pd.DataFrame:
+        """day: when the fighter is judged. Only a day long past makes a difference, and only for retired fighters."""
+        past = day is not None and self.form is not None and fid in self.form.index and self.today - day > pd.Timedelta(days=365)
+        r = (self.form if past else self.table).reindex([fid])
         r[PM + SK + SIDES] = r[PM + SK + SIDES].fillna(0)  # no UFC fights yet: an average fighter
         p = pre_features(self.pre, [fid], [ufc_fights]).set_index(r.index)
         return pd.concat([r, p], axis=1)[COLUMNS]

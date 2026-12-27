@@ -34,9 +34,12 @@ python -m ufcdata update
 python -m ufcdata serve --update-hours 24   #go to http://localhost:8000
 ```
 
+### Update on December 27, 2026
+- Retired fighters are now rated on their form shortly after their last UFC fight. Previously their ratings continued to decrease every year. For example, Khabib Nurmagomedov's chance against Justin Gaethje went from 63% to 86%
+- This only applies to fighters who are not booked. I tested the same change on 85 real fights in which a fighter returned after around three years or more, and it did not improve the predictions. The log loss was 0.644 with the older ratings and 0.631 with the current ones, a difference that is within chance. For this reason, a returning fighter is still judged as of today
+- A scheduled fight requested by name now includes the corner, number of rounds and date of the card
+- The Docker files have been tested, including a restart with saved data
+
 ### Known Issues
-- The ratings of retired fighters continue to decrease over time, so these fighters may be underrated. This can change a prediction by 20 points or more.
-- If a scheduled fight is requested by name, the corner and number of rounds are not included. To include them, use the `cid` from `/v1/cards`.
-- The Docker files have not been tested.
 - No saved prediction has been graded on a real fight yet. The first will be on the January 16, 2027 card.
 - The betting odds are still more accurate than the model. On the same 1,789 fights, the odds picked 69.6% of winners and the model picked 67.0%.

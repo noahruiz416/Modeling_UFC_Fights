@@ -36,10 +36,11 @@ def _lines(path: Path, rows: list) -> None:
     os.replace(tmp, path)
 
 
-def fighter(fid: str, name: str, st, last, womens: bool, limit) -> dict:
+def fighter(fid: str, name: str, st, last, womens: bool, limit, booked: bool = False) -> dict:
     s, bio = st.states.get(fid) or features.State(), st.bios.get(fid, {})
     snap = features.snapshot(s, bio, s.last_date or pd.Timestamp.today())
-    snap |= st.ratings.of(fid, s.fights).iloc[0].to_dict()
+    away = s.last_date and not booked and pd.Timestamp.today() - s.last_date > ratings.AWAY
+    snap |= st.ratings.of(fid, s.fights, s.last_date + ratings.AFTER if away else None).iloc[0].to_dict()
     text = lambda k: bio[k] if isinstance(bio.get(k), str) else None
     return {"id": fid, "name": name, "nick": text("nickname"), "stance": text("stance"),
             "dob": _day(bio.get("dob")), "height": _num(bio.get("height_in")),
@@ -134,12 +135,13 @@ def write(st, events: list[dict], board, preds, out: Path = APP_DIR) -> list[dic
     history = st.tables["fighter_fights"].sort_values("date")
     names = st.tables["fighters"].set_index("fighter_id")["name"]
     upcoming_cards, new, lines = cards(st, events)
+    booked = {f[k] for c in upcoming_cards for f in c["fights"] for k in ("a_id", "b_id")}
     rows = []
     for fid, g in history.groupby("fighter_id"):
         last = g.iloc[-1]
         limits = fights.loc[g.fight_id, "weight_limit_lbs"].dropna()
         rows.append(fighter(fid, names[fid], st, last, fights.loc[last.fight_id, "is_womens"],
-                            limits.iloc[-1] if len(limits) else None))
+                            limits.iloc[-1] if len(limits) else None, fid in booked))
     kinds = archetypes.describe(history)
     for r in rows:
         r["arch"] = kinds.get(r["id"])  # None below five UFC fights

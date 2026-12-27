@@ -40,7 +40,7 @@ This shows every version of the model that I tested and how much each idea helpe
 Log loss is the main score. It measures how accurate the percentages are, and lower is better.
 
 ### Retired Fighters
-Retired fighters can be matched up as well. If a fighter has not fought in around three years, their age and time off are taken from shortly after their last fight. However, their opponent-adjusted ratings continue to decrease over time, so they may be underrated.
+Retired fighters can be matched up as well. If a fighter has not fought in around three years, the model uses their age, time off and ratings from shortly after their last UFC fight. Fights in other promotions after that are not counted. A fighter who is booked for an upcoming card is always judged as of today, since their time away is part of the matchup.
 
 ### Precautions when using the tool
 I would recommend using the model on fighters who have at least 3 fights in the UFC. The app will let you know if a fighter has less than that. If the model has no record for either fighter, there is no prediction.

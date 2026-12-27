@@ -10,12 +10,12 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import archetypes, db, espn, model, store
+from . import archetypes, db, espn, model, ratings, store
 from .clean import WEIGHT_LIMITS
 from .export import APP_DIR
 
 router = APIRouter(prefix="/v1", tags=["Platform"])
-RETIRED = pd.Timedelta(days=1000)  # after this long away, a fighter is judged as they were after their last fight
+RETIRED = ratings.AWAY  # after this long away, a fighter is judged as they were after their last fight
 CLASSES = {v: k for k, v in WEIGHT_LIMITS.items()}
 WeightClass = Literal["Strawweight", "Flyweight", "Bantamweight", "Featherweight", "Lightweight", "Welterweight",
                       "Middleweight", "Light Heavyweight", "Heavyweight"]
@@ -30,6 +30,7 @@ class Live:
         self.kinds = archetypes.describe(st.tables["fighter_fights"])
         self.cards = self._cards()
         self.by_cid = {f["cid"]: (c, f) for c in self.cards for f in c["fights"]}
+        self.booked = {f[f"{s}_id"] for _, f in self.by_cid.values() for s in "ab"}  # not retired, however long they have been away
         self.by_pair = {frozenset((f["a_id"], f["b_id"])): f["cid"] for c in self.cards for f in c["fights"]}
         for _, f in self.by_cid.values():  # fighters who have not had a UFC fight yet
             for s in "ab":
@@ -178,14 +179,18 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
         a, b, red, rounds, limit, womens, top = f["a_id"], f["b_id"], "a", f["rounds"], f["limit"], f["womens"], f["top"]
         when = days = pd.Timestamp(card["date"])
     else:
-        a, b, red, rounds = L.find(q.a), L.find(q.b), q.red, q.rounds
+        a, b, red, rounds, f = L.find(q.a), L.find(q.b), q.red, q.rounds, None
+        if not q.date and (c := L.by_pair.get(frozenset((a, b)))) and _ahead(L.by_cid[c][0]):
+            card, f = L.by_cid[c]  # a real booking, so it fills in what was not sent
+            red, top = red or ("a" if f["a_id"] == a else "b"), f["top"]
+            rounds = q.rounds if "rounds" in q.model_fields_set else f["rounds"]
         womens = L.womens[a]
         limits = [x for x in (L.limit.get(a), L.limit.get(b)) if x]
-        limit = WEIGHT_LIMITS[q.weight_class] if q.weight_class else max(limits) if limits else None
-        when = days = pd.Timestamp(q.date) if q.date else _today()
-        if not q.date:
+        limit = WEIGHT_LIMITS[q.weight_class] if q.weight_class else f["limit"] if f and f["limit"] else max(limits) if limits else None
+        when = days = pd.Timestamp(q.date) if q.date else pd.Timestamp(card["date"]) if card else _today()
+        if not q.date and not card:
             last = [st.states[i].last_date if i in st.states else None for i in (a, b)]
-            days = tuple(when if d is None or when - d <= RETIRED else d + pd.Timedelta(days=180) for d in last)
+            days = tuple(when if d is None or i in L.booked or when - d <= RETIRED else d + ratings.AFTER for i, d in zip((a, b), last))
             # Fought today or yesterday: ask about the first day a new fight is possible
             days = tuple(max(x, d + pd.Timedelta(days=1)) if d is not None else x for x, d in zip(days, last))
     if a == b:
@@ -202,8 +207,8 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
     notes = [f"{names[s]} has {'only ' + str(n) if n else 'no'} UFC fight{'' if n == 1 else 's'}, so this is less certain."
              for s, n in fights.items() if n < 3]
     if isinstance(days, tuple):
-        notes += [f"{names[s]} has not fought in the UFC since {st.states[i].last_date.year}, so this is less certain."
-                  for s, i in (("a", a), ("b", b)) if i in st.states and st.states[i].last_date and when - st.states[i].last_date > RETIRED]
+        notes += [f"{names[s]} has not fought in the UFC since {st.states[i].last_date.year}, so this is based on their form after that fight."
+                  for s, i in (("a", a), ("b", b)) if i in st.states and i not in L.booked and st.states[i].last_date and when - st.states[i].last_date > RETIRED]
     reply = {
         "a": _fighter(L, a), "b": _fighter(L, b), "a_win": round(w, 4), "b_win": round(1 - w, 4),
         "favorite": "a" if w >= .5 else "b",

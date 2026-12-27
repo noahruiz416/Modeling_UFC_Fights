@@ -26,7 +26,7 @@ class Store:
 
     @cached_property
     def ratings(self) -> ratings.Current:
-        return ratings.Current(self.tables, self.espn, pd.Timestamp.today().normalize())
+        return ratings.Current(self.tables, self.espn, pd.Timestamp.today().normalize(), self.tables.get("form"))
 
     def predict_row(self, a: str, b: str, date: pd.Timestamp, limit: float | None = None,
                     womens: bool = False, rounds: int = 3, red: str | None = None,
@@ -70,7 +70,7 @@ class Store:
         row = features.pair_features(
             features.snapshot(sa, self.bios[a], da), features.snapshot(sb, self.bios[b], db),
             self.bios[a].get("stance"), self.bios[b].get("stance"))
-        both = [self.ratings.of(x, s.fights) for x, s in ((a, sa), (b, sb))]
+        both = [self.ratings.of(x, s.fights, d) for x, s, d in ((a, sa, da), (b, sb, db))]
         return row | ratings.pair(*both, [0]).iloc[0].to_dict()
 
 
@@ -91,8 +91,14 @@ def build(data_dir: Path = DATA_DIR, download: bool = True, rate: bool = True,
     rated = pd.read_parquet(saved) if saved.exists() and not refresh_ratings else None
     if rated is None or not {f"a_{c}" for c in ratings.COLUMNS} <= set(rated) or set(rated.fight_id) != set(m.fight_id[m.date >= ratings.SINCE]):
         rated = ratings.build(m, tables, extra)
+        refresh_ratings = True
     tables["ratings"] = rated
     tables["model_fights"] = espn.add_market(m.merge(rated, on="fight_id", how="left"), extra)
+    kept = out / "form.parquet"  # ratings of fighters who have been away for years
+    if refresh_ratings or not kept.exists():
+        out.mkdir(parents=True, exist_ok=True)
+        ratings.form(tables, extra, pd.Timestamp.today().normalize()).to_parquet(kept)
+    tables["form"] = pd.read_parquet(kept)
     report["model_fights"] = len(tables["model_fights"])
     report["built_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     out.mkdir(parents=True, exist_ok=True)

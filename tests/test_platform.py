@@ -46,11 +46,19 @@ def test_answer_adds_up_and_is_saved_once(client):
     assert r["goes_to_decision"] == pytest.approx(r["how"]["a"]["Decision"] + r["how"]["b"]["Decision"], abs=.001)
     again = ask(client, app="t").json()
     assert r["new"] and not again["new"] and again["id"] == r["id"]
-    assert ask(client, rounds=5, app="t").json()["id"] != r["id"]
+    assert ask(client, rounds=3, app="t").json()["id"] != r["id"]
     assert "id" not in ask(client, save=False).json()
     d = client.get("/v1/predictions").json()
     assert d["total"] == 2
     assert client.get(f"/v1/predictions/{r['id']}").json()["answer"]["how"] == r["how"]
+
+
+def test_a_booked_fight_asked_by_name_is_the_same_fight(client):
+    """Both have been away for years, but they are booked, so they are judged as of the card."""
+    named, card = ask(client).json(), client.post("/v1/predictions", json={"cid": "77"}).json()
+    assert (named["red"], named["rounds"], named["date"]) == ("b", 5, CARD["date"])
+    assert named["a_win"] == pytest.approx(card["b_win"], abs=2e-4) and not any("has not fought" in n for n in named["notes"])
+    assert ask(client, rounds=3).json()["rounds"] == 3
 
 
 def test_card_fight_knows_its_corner_and_odds(client):

@@ -143,7 +143,7 @@ a{color:inherit}
 <footer class="band"><div class="wrap duo">
   <div><h3>How it works</h3>
     <p>The model is a logistic regression. It compares two fighters on results, who they fought, striking and grappling adjusted for the opponent, their record before and outside the UFC, age, reach, height, time off and who has the red corner. Recent fights count for more.</p>
-    <p>Retired fighters can be matched up as well. If a fighter has not fought for about three years, their age and time off are taken from shortly after their last fight, but their ratings continue to decrease over time.</p></div>
+    <p>Retired fighters can be matched up as well. If a fighter has not fought for about three years, they are judged on their age, time off and ratings from shortly after their last UFC fight, unless they are booked to fight again.</p></div>
   <div><h3>What it misses</h3>
     <p>Injuries, short-notice changes, missed weight and training camps. It is less accurate when someone is making a UFC debut.</p>
     <p>The betting odds are still more accurate than this model, so all bets here are paper bets only.</p>
@@ -171,7 +171,8 @@ const rec=f=>f.rec[0]+'-'+f.rec[1]+(f.rec[2]?'-'+f.rec[2]:'');
 const fights=f=>f.rec[0]+f.rec[1]+f.rec[2];
 const known=f=>fights(f)||f.s[M.stats.indexOf('totfights')]!==null;
 const sub=f=>(fights(f)?rec(f)+' in the UFC':'No UFC fights yet');
-const dayFor=f=>{const d=S.day??today;return f.last&&d-toDay(f.last)>RETIRED&&!S.day?toDay(f.last)+180:d};
+const away=f=>f.last&&!S.day&&today-toDay(f.last)>RETIRED&&!C.some(c=>c.fights.some(x=>x.a_id===f.id||x.b_id===f.id));  // booked fighters are not retired
+const dayFor=f=>away(f)?toDay(f.last)+180:S.day??today;
 const last=n=>{const w=n.replace(/ (Jr\.?|III|II)$/,'').split(' ');return w[w.length-1]};
 const labels=(a,b)=>last(a.name)===last(b.name)?[a.name,b.name]:[last(a.name),last(b.name)];
 
@@ -211,7 +212,7 @@ function draw(){
     const thin=[a,b].filter(f=>fights(f)<3);
     if(thin.length)say.push('Low confidence: '+thin.map(f=>f.name+(fights(f)?' has only '+fights(f)+' UFC fight'+(fights(f)>1?'s':''):' has never fought in the UFC')).join(' and ')+'.');
   }
-  const old=[a,b].filter(f=>f.last&&!S.day&&today-toDay(f.last)>RETIRED);
+  const old=[a,b].filter(away);
   if(old.length)say.push(old.map(f=>f.name).join(' and ')+(old.length>1?' are':' is')+' judged on form at the last fight ('+old.map(f=>f.last.slice(0,4)).join(', ')+').');
   $('say').textContent=say.join(' ');
   $('cls').value=S.limit;$('rds').value=S.rounds;$('cor').innerHTML=[[0,'Not set'],[1,sa],[-1,sb]].map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');$('cor').value=S.red||0;$('cor').disabled=!!S.f;

@@ -35,7 +35,7 @@ The request accepts the following fields:
 | Field | What it means |
 |---|---|
 | `a`, `b` | The two fighters, by full name or id. Two fighters who share a name need an id |
-| `cid` | A fight from `/v1/cards`, in place of the names. The corners, rounds, weight class and odds are filled in |
+| `cid` | A fight from `/v1/cards`, in place of the names. The corners, rounds, weight class and odds are filled in. The same is done if you send the names of two fighters who are booked to fight each other, without a date |
 | `red` | `"a"` or `"b"`, if you know who has the red corner |
 | `rounds` | 3 or 5. The default is 3 |
 | `weight_class` | The default is the heavier of the two fighters' usual classes |
@@ -107,4 +107,4 @@ Anyone with the key can view and change all of the saved information, so the ser
 | `UFC_DB` | Where the database file is. The default is `data/ufc.db` |
 | `UFC_UPDATE_HOURS` | Same as `--update-hours` |
 
-There is also a `Dockerfile` and a `compose.yaml`. Run `UFC_API_KEY=... docker compose up -d` to build and start it. The first start takes a few minutes because it downloads the data. I have not tested these files yet.
+There is also a `Dockerfile` and a `compose.yaml`. Run `UFC_API_KEY=... docker compose up -d` to build and start it. The first start takes a few minutes because it downloads the data.

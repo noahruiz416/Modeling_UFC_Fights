@@ -87,6 +87,16 @@ def test_an_announced_debutant_keeps_their_career_rating(built):
     assert r.abt > 0 and r.prew > 0
 
 
+def test_retired_fighters_keep_the_ratings_they_left_with(built):
+    t, none, today = _tables(built), espn.load(store.Path("/nowhere")), DAY("2030-01-01")
+    r = ratings.Current(t, none, today, ratings.form(t, none, today))
+    last = max(built[3]["al"].last_date, built[3]["bo"].last_date)
+    then, now = (r.of("al", 3, d).iloc[0] for d in (last + ratings.AFTER, today))
+    exact = ratings.Current(t, none, (last + ratings.AFTER).to_period("M").start_time).of("al", 3).iloc[0]
+    pd.testing.assert_series_equal(then, exact, atol=1e-4)
+    assert abs(then.pm_bt) > abs(now.pm_bt) > 0  # today's has faded
+
+
 def _flat_model(*_, spec=model.V3, **__):
     """Every input counts the same. The fixture has too few fights to train on."""
     names, n = [f for g in spec["groups"].values() for f in g], len(model.METHOD_FEATURES)
