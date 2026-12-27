@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import pandas as pd
 import pytest
 
@@ -191,6 +194,23 @@ def test_an_empty_feed_does_not_empty_the_app(raw_dir, monkeypatch):
     monkeypatch.setattr(upcoming, "results", lambda *a: pytest.fail("went on without any cards"))
     with pytest.raises(ValueError, match="no UFC cards"):
         update.run(download=False)
+
+
+def test_two_programs_cannot_update_at_once(tmp_path, monkeypatch):
+    """A server that updates daily and someone running the command by hand would both add to the ledger."""
+    monkeypatch.setattr(store, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(store, "build", lambda **k: pytest.fail("ran during another update"))
+    other = f"from ufcdata import store; store.DATA_DIR = store.Path({str(tmp_path)!r})\nwith store.only_one(): print('on', flush=True); input()"
+    p = subprocess.Popen([sys.executable, "-c", other], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        assert p.stdout.readline() == "on\n"
+        with pytest.raises(RuntimeError, match="Another update"):
+            update.run()
+    finally:
+        p.kill()  # as in a crash
+        p.wait()
+    with store.only_one():
+        pass
 
 
 def test_a_cancelled_fight_does_not_widen_every_later_update(tmp_path, monkeypatch):

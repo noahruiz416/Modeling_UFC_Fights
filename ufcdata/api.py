@@ -273,7 +273,8 @@ def refresh(request: Request):
     if not service._updating.acquire(blocking=False):
         raise HTTPException(409, {"message": "An update is already running."})
     try:
-        st = store.build(store.DATA_DIR)
+        with store.only_one():
+            st = store.build(store.DATA_DIR)
         fresh = service.Live(st)
         st.ratings
         db.sync(st, fresh.kinds)

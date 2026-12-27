@@ -25,6 +25,7 @@ def fetch_espn(data_dir, today: pd.Timestamp, fights: pd.DataFrame) -> tuple[lis
     return events, report
 
 
+@store.only_one()
 def run(download: bool = True, on_store=None) -> dict:
     """on_store is called with the new data once everything is saved."""
     now = pd.Timestamp.now(tz="UTC")

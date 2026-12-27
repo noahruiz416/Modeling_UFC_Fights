@@ -1,6 +1,8 @@
 """Build tables, save them to disk, and load them back."""
 import json
 import os
+import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from functools import cached_property
 from pathlib import Path
@@ -12,6 +14,21 @@ from . import clean, espn, features, model, ratings, redblue, source
 DATA_DIR = Path(os.environ.get("UFC_DATA_DIR", "data"))
 TABLES = ["events", "fighters", "fights", "rounds", "fighter_fights", "judge_scores",
           "red_blue", "model_fights"]
+
+
+@contextmanager
+def only_one(wait: float = 0):
+    """One program at a time may rebuild the data or add to the ledger. SQLite lets go of the lock after a crash."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(DATA_DIR / "update.lock", timeout=wait, isolation_level=None)
+    try:
+        try:
+            c.execute("BEGIN EXCLUSIVE")
+        except sqlite3.OperationalError:
+            raise RuntimeError("Another update is running. Try again when it is done.") from None
+        yield
+    finally:
+        c.close()
 
 
 class Store:
@@ -111,6 +128,7 @@ def build(data_dir: Path = DATA_DIR, download: bool = True, rate: bool = True,
     return Store(tables, states, bios, hist, report, extra)
 
 
+@only_one(wait=900)  # an update takes a few minutes
 def load(data_dir: Path = DATA_DIR) -> Store:
     """Rebuild from the saved raw files (a few seconds); download only if there are none."""
     return build(data_dir, download=not (data_dir / "raw" / "ufc_fighter_tott.csv").exists())

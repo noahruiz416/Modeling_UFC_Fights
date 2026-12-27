@@ -20,7 +20,8 @@ def main():
     s.add_argument("--update-hours", type=float, default=0, help="get new results this often. 0 means only when asked")
     args = p.parse_args()
     if args.cmd == "build":
-        print(json.dumps(store.build().report, indent=2))
+        with store.only_one():
+            print(json.dumps(store.build().report, indent=2))
     elif args.cmd == "update":
         update.run(download=not args.no_download)
     elif args.cmd == "experiments":
