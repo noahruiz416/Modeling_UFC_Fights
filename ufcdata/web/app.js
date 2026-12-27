@@ -53,7 +53,7 @@ function combo(side, onPick) {
   l.onmousedown = e => { e.preventDefault(); const li = e.target.closest('[data-i]'); if (li) pick(+li.dataset.i) };
 }
 function drawPredict() {
-  view.innerHTML = `<div class="pick">${searchBox('a', S.a?.name)}<button id="swap" type="button">Swap</button>${searchBox('b', S.b?.name)}</div><div id="out"></div>`;
+  view.innerHTML = `<h1 class="unseen">Predict a fight</h1><div class="pick">${searchBox('a', S.a?.name)}<button id="swap" type="button">Swap</button>${searchBox('b', S.b?.name)}</div><div id="out"></div>`;
   const set = side => f => { S = { ...S, [side]: f, cid: null, red: null, weight_class: null, rounds: 3 }; ask() };
   combo('a', set('a')); combo('b', set('b'));
   $('swap').onclick = () => { S = { ...S, a: S.b, b: S.a, cid: null, red: { a: 'b', b: 'a' }[S.red] || null }; $('qa').value = S.a?.name || ''; $('qb').value = S.b?.name || ''; ask() };
@@ -158,7 +158,7 @@ async function rows() {
   const d = await api('/predictions?' + q), box = $('rows'); if (t !== turn || !box) return;
   if (page && d.total <= page * ROWS) { page = Math.max(0, Math.ceil(d.total / ROWS) - 1); return rows() }  // the last row of the last page was deleted
   if (!d.total) { box.innerHTML = `<p>${F.q || F.status || F.source || F.picks ? 'Nothing matches that.' : 'Nothing saved yet. <a href="#/">Predict a fight</a> to start.'}</p>`; return }
-  box.innerHTML = `<div class="scroll"><table><thead><tr><th>Fight</th><th>Model</th><th>Result</th><th>My pick</th><th class="opt">Made</th><th></th></tr></thead><tbody>${d.results.map(savedRow).join('')}</tbody></table></div><div class="do" style="margin-top:16px"><button id="prev" ${page ? '' : 'disabled'}>Newer</button><button id="next" ${(page + 1) * ROWS < d.total ? '' : 'disabled'}>Older</button><span class="note">${page * ROWS + 1} to ${Math.min(d.total, (page + 1) * ROWS)} of ${d.total}</span></div>`;
+  box.innerHTML = `<div class="scroll"><table><thead><tr><th>Fight</th><th>Model</th><th>Result</th><th>My pick</th><th class="opt">Made</th><td></td></tr></thead><tbody>${d.results.map(savedRow).join('')}</tbody></table></div><div class="do" style="margin-top:16px"><button id="prev" ${page ? '' : 'disabled'}>Newer</button><button id="next" ${(page + 1) * ROWS < d.total ? '' : 'disabled'}>Older</button><span class="note">${page * ROWS + 1} to ${Math.min(d.total, (page + 1) * ROWS)} of ${d.total}</span></div>`;
   const turnTo = by => () => { $('prev').disabled = $('next').disabled = true; page += by; show() };
   $('prev').onclick = turnTo(-1); $('next').onclick = turnTo(1);
   for (const b of box.querySelectorAll('[data-del]')) b.onclick = async () => { b.disabled = true; try { await api('/predictions/' + b.dataset.del, 'DELETE'); await rows() } catch (e) { b.disabled = false; b.textContent = e.message } };
@@ -174,7 +174,7 @@ function savedRow(p) {
 async function drawRecord() {
   const r = await api('/record'), b = r.backtest, k = r.picks;
   const row = (n, s) => `<tr><td>${n}</td><td class="num">${s.fights}</td><td class="num">${s.accuracy == null ? '–' : (s.accuracy * 100).toFixed(1) + '%'}</td><td class="num">${s.log_loss == null ? '–' : s.log_loss.toFixed(3)}</td></tr>`;
-  const head = '<thead><tr><th></th><th class="num">Fights</th><th class="num">Accuracy</th><th class="num">Log loss</th></tr></thead>';
+  const head = '<thead><tr><td></td><th class="num">Fights</th><th class="num">Accuracy</th><th class="num">Log loss</th></tr></thead>';
   return () => {
     view.innerHTML = `<h1>Record</h1><div class="figs"><div><span class="big">${r.all.accuracy == null ? '–' : pct(r.all.accuracy)}</span>${r.all.fights ? `${r.all.right} of ${r.all.fights} saved predictions right` : 'No saved prediction has a result yet'}</div><div><span class="big">${r.waiting}</span>waiting for a result</div><div><span class="big">${k.graded ? `${k.right}-${k.graded - k.right}` : k.made}</span>${k.graded ? `your picks. The model went ${k.model_right}-${k.graded - k.model_right} on the same fights` : 'picks of yours'}</div>${k.bets ? `<div><span class="big">${k.profit < 0 ? '−' : '+'}$${Math.abs(k.profit).toFixed(0)}</span>on $${k.staked.toFixed(0)} of paper bets</div>` : ''}</div>
     <section><h2>Predictions saved before the fight</h2><p class="note">Each fight counts once, using the last prediction made before it. Log loss scores the percentages. Lower is better, and a coin flip scores 0.693.</p><div class="scroll"><table>${head}<tbody>${row('All', r.all)}${row('Upcoming cards', r.card)}${row('Asked for', r.asked)}${row('Model, where odds exist', r.against_odds.model)}${row('Betting odds, same fights', r.against_odds.odds)}</tbody></table></div></section>` +
@@ -234,7 +234,7 @@ async function route() {
       } else if (S.cid) S = { a: null, b: null, red: null, rounds: 3, weight_class: null, cid: null };
       drawPredict();
     }
-    if (g === going) scrollTo(0, 0);
+    if (g === going) { document.title = [view.querySelector('h1')?.textContent, 'UFC fight predictor'].filter(Boolean).join(' | '); scrollTo(0, 0) }
   } catch (e) { if (g === going) fail(e) }
   health();
 }
