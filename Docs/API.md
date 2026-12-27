@@ -108,3 +108,5 @@ Anyone with the key can view and change all of the saved information, so the ser
 | `UFC_UPDATE_HOURS` | Same as `--update-hours` |
 
 There is also a `Dockerfile` and a `compose.yaml`. Run `UFC_API_KEY=... docker compose up -d` to build and start it. The first start takes a few minutes because it downloads the data.
+
+Only one update can run at a time. If you run `python -m ufcdata update` while the server is updating, it will stop with a message and change nothing. If the server is started during an update, it will wait for the update to finish.

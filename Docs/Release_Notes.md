@@ -40,6 +40,15 @@ python -m ufcdata serve --update-hours 24   #go to http://localhost:8000
 - A scheduled fight requested by name now includes the corner, number of rounds and date of the card
 - The Docker files have been tested, including a restart with saved data
 
+### Reliability Update on December 27, 2026
+These changes protect the saved predictions and the data behind them. The model inputs, settings and method are the same.
+- The ledger now closes at the first fight of a card. ESPN sometimes gives a card the time of its main fights, which happened on 3 of 269 cards since 2022. For UFC 287 the difference was four hours, so a prediction could have been added after the card had started
+- If ESPN does not name a winner, the result is now checked against the UFC data before it is saved. ESPN still has no winner for one decision from February 2026, and a saved result is never changed
+- The update now stops if a downloaded file is incomplete or has a value it does not know. Previously, a file with a third of its rows was accepted, and the model would have been retrained on part of the history
+- Only one update can run at a time, including one started by hand while the server is running. A stopped update can no longer leave half a line in the ledger
+- Matthieu Duclos had his two UFC fights saved under two spellings, so he was treated as two fighters. After combining them, Version 3 still picks 66.4% of winners from 2023 to 2026. On the 1,790 fights that now have odds, it picks 66.9% of winners and the odds pick 69.6%. This will reach the app and the ledger with the next update
+- Every page of the website now has its own title, and the Predict page has a heading for screen readers
+
 ### Known Issues
-- No saved prediction has been graded on a real fight yet. The first will be on the January 16, 2027 card.
+- No saved prediction has been graded on a real fight yet. The first will be on the January 16, 2027 card. The grading was tested on a copy with made-up results, including a draw, a cancelled fight, a late replacement and two debuts.
 - The betting odds are still more accurate than the model. On the same 1,789 fights, the odds picked 69.6% of winners and the model picked 67.0%.
