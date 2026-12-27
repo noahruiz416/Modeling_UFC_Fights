@@ -253,6 +253,17 @@ def test_a_new_profile_replaces_the_placeholder_id(monkeypatch):
     assert t["athletes"].set_index("espn_id").fighter_id.to_dict() == {"1": "abc123", "2": "bo"}
 
 
+def test_a_second_spelling_is_reported(monkeypatch, capsys):
+    """Matthieu Duclos was listed as Matthieu Letho-Duclos in a second fight, and became a new fighter without a history."""
+    monkeypatch.setattr(espn, "_log", lambda a: [])
+    t = {"athletes": pd.DataFrame([["1", "abc123"], ["2", "bo"]], columns=["espn_id", "fighter_id"]), "bouts": pd.DataFrame(columns=espn.BOUTS)}
+    past = pd.DataFrame([[DAY("2030-01-10"), "New-Guy", "unlisted-newguy", "Bo Bat", "bo"]],
+                        columns=["date", "fighter_1", "fighter_1_id", "fighter_2", "fighter_2_id"])
+    espn.update_careers(t, [_event("9", ("Newton Guy", "1"), ("Bo Bat", "2"))], past)
+    said = capsys.readouterr().out
+    assert "abc123" in said and "unlisted-newguy" in said and said.count("ESPN athlete") == 1
+
+
 def test_comparison_without_any_shared_fights(tmp_path):
     (tmp_path / "other_apps.csv").write_text("app,date,event,a,b,pick,score\n")
     (tmp_path / "published.csv").write_text("app,since,right,total,as_of,source\n")

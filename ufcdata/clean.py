@@ -13,6 +13,7 @@ ALIASES = {
     "Ilimbek Akylbek": "Ilimbek Akylbek Uulu",
     "Joe Kropschot": "Joseph Kropschot",
     "Mahammadali Osmanli": "Mehemmedeli Osmanli",
+    "Matthieu Letho-Duclos": "Matthieu Duclos",
     "Nick Galanti": "Nicholas Galanti",
     "Patricio Pitbull": "Patricio Freire",
     "Rafael Cerquiera": "Rafael Cerqueira",

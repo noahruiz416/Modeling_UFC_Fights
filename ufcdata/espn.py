@@ -153,7 +153,9 @@ def update_careers(t: dict, events: list[dict], fights: pd.DataFrame) -> int:
                if "TBA" not in k["athlete"].get("displayName", "")}
     for x in on_card:
         old = a.fighter_id.get(x) if x in a.index else None
-        a.loc[x, "fighter_id"] = ids.get(x, old)
+        new = a.loc[x, "fighter_id"] = ids.get(x, old)
+        if pd.notna(old) and new != old:  # their history is now split in two
+            print(f"ESPN athlete {x} was {old} and is now {new}. If the source spelled the name differently, add it to ALIASES in clean.py")
     logs = _many(_log, sorted(on_card))
     b = t["bouts"]  # a card read before its results were in looks like all draws, so read it again for a while
     have = set(b.event) - set(b.event[(b.x_win == .5) & (b.date > pd.Timestamp.today() - pd.Timedelta(days=RECHECK))])
