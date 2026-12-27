@@ -49,8 +49,13 @@ def download(raw_dir: Path) -> None:
         # The files only grow. A short one would retrain the model on part of the history
         had = len(pd.read_csv(old, dtype=str)) if old.exists() else 0
         if len(df) < .95 * had:
-            raise ValueError(f"{name}.csv has {len(df)} rows, but the saved copy has {had}. If that is right, delete {old}")
-    clean.clean(read_raw(new))  # a value it does not know would also stop the server from starting again
+            raise ValueError(f"{name}.csv has {len(df)} rows, but the saved copy has {had}. If the source removed "
+                             f"them on purpose, delete {old} and run the update again. To go on without new fights, add --no-download")
+    try:  # a value it does not know would also stop the server from starting again
+        clean.clean(read_raw(new))
+    except Exception as e:
+        raise ValueError(f"The new files have a problem, so the saved ones were kept: {e}. "
+                         "To go on without new fights, run python -m ufcdata update --no-download") from e
     for name in REQUIRED:
         os.replace(new / f"{name}.csv", raw_dir / f"{name}.csv")
 

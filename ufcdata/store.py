@@ -131,4 +131,4 @@ def build(data_dir: Path = DATA_DIR, download: bool = True, rate: bool = True,
 @only_one(wait=900)  # an update takes a few minutes
 def load(data_dir: Path = DATA_DIR) -> Store:
     """Rebuild from the saved raw files (a few seconds); download only if there are none."""
-    return build(data_dir, download=not (data_dir / "raw" / "ufc_fighter_tott.csv").exists())
+    return build(data_dir, download=not all((data_dir / "raw" / f"{n}.csv").exists() for n in source.REQUIRED))
