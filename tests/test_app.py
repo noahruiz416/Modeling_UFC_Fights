@@ -8,7 +8,7 @@ import pytest
 
 APP = Path(__file__).parent.parent / "app"
 pytestmark = pytest.mark.skipif(not (APP / "fighters.json").exists() or not shutil.which("node"),
-                                reason="needs node and python -m ufcdata app")
+                                reason="needs node and python -m ufcdata update")
 PAGE = r"""
 const fs=require('fs'),vm=require('vm'),[,app,cfg]=process.argv,{files,picks,now}=JSON.parse(cfg),els={};
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,style:{setProperty(){}},children:[],clientWidth:0,dataset:{},

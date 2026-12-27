@@ -39,7 +39,7 @@ def test_training_ignores_fights_after_the_cutoff():
 
 
 @pytest.mark.skipif(not (APP / "cards.json").exists() or not shutil.which("node"),
-                    reason="needs node and python -m ufcdata app")
+                    reason="needs node and python -m ufcdata update")
 def test_browser_model_matches_python():
     """cards.json holds Python's numbers; the app must get the same ones."""
     js = """

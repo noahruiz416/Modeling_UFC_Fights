@@ -1,4 +1,4 @@
-// Runs the model exported by `python -m ufcdata app`. Same maths as ufcdata/model.py.
+// Runs the model exported by `python -m ufcdata update`. Same maths as ufcdata/model.py.
 const DAY = 86400000;
 const toDay = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
 
