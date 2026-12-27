@@ -15,6 +15,7 @@ Version 3 is the current model. The website, API, prediction database and both p
 | Task | Branch | Who | Where it stands |
 | --- | --- | --- | --- |
 | The whole project, waiting for the owner to merge it | `claude/ufc-model-redux` | Claude Code | Release notes are written. No pull request is open. |
+| Audit of correctness, grading, robustness, the website and the install steps | `claude/sharp-maxwell-ig09au` | Claude Code | Started December 27, 2026. |
 
 ## Next
 
