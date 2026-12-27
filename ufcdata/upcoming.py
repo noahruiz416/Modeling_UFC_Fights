@@ -28,7 +28,10 @@ def cards(events: list[dict]) -> list[dict]:
                 f["top"] = i < 2
             # The card's own time can be hours after its first fight
             start = min([ev["date"], *(c["date"] for c in ev["competitions"] if c.get("date"))], key=pd.Timestamp)
-            out.append({"event": ev["name"], "date": str(espn.day(ev["date"]).date()), "start": start, "fights": fights})
+            # The listed time can be wrong, so look at the fights as well. A cancelled one is neither running nor completed
+            types = [x["status"]["type"] for x in (ev, *ev["competitions"])]
+            out.append({"event": ev["name"], "date": str(espn.day(ev["date"]).date()), "start": start, "fights": fights,
+                        "started": any(t.get("state") == "in" or t.get("completed") is True for t in types)})
     return out
 
 
@@ -57,4 +60,4 @@ def confirm(done: pd.DataFrame, fights: pd.DataFrame, athletes: pd.DataFrame) ->
     key = [(frozenset((r.x, r.y)), pd.Timestamp(r.date)) for r in done.itertuples()]
     winner = [w if pd.notna(w) else known.get(k) for w, k in zip(done.winner, key)]
     keep = [pd.notna(w) or k in known for w, k in zip(done.winner, key)]
-    return done.assign(winner=pd.Series(winner, done.index, object))[keep]
+    return done.assign(winner=pd.Series(winner, done.index, object))[pd.Series(keep, done.index, bool)]

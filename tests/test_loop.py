@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -149,6 +150,40 @@ def test_the_ledger_closes_at_the_first_fight_not_the_main_card():
     ev["competitions"].insert(0, ev["competitions"][0] | {"id": "2", "date": "2023-04-08T22:00Z"})
     [card] = upcoming.cards([ev])
     assert (card["start"], card["date"]) == ("2023-04-08T22:00Z", "2023-04-08")
+
+
+def test_a_later_start_time_does_not_reopen_a_card(tmp_path):
+    """ESPN can correct the time of a card after its first fight. A card moved to another day is open again."""
+    at = lambda s: DAY(s, tz="UTC")
+    ledger.add_predictions([_line()], at("2030-01-09"), tmp_path)
+    assert ledger.add_predictions([_line(starts="2030-01-11T02:00Z", v3=.9)], at("2030-01-10 23:30"), tmp_path) == 0
+    assert ledger.add_predictions([_line(starts="2030-02-10T22:00Z", date="2030-02-10")], at("2030-01-10 23:30"), tmp_path) == 1
+
+
+@pytest.mark.parametrize("status, lines", [({"state": "in"}, 0), ({"state": "post", "completed": True}, 0), ({"state": "pre"}, 2),
+                                           ({"name": "STATUS_CANCELED", "state": "post", "completed": False}, 2)])
+def test_a_card_with_a_fight_under_way_is_closed_whatever_time_is_listed(raw_dir, monkeypatch, status, lines):
+    monkeypatch.setattr(model, "train", _flat_model)
+    ev = _event("7", ("Al Ape", "1"), ("Bo Bat", "2"))
+    ev["competitions"].insert(0, ev["competitions"][0] | {"id": "6", "status": {"type": status}})
+    cards, _, got = export.cards(store.build(raw_dir, download=False), [ev])
+    assert len(got) == lines and len(cards[0]["fights"]) == 2 and "started" not in cards[0]
+
+
+def test_a_slow_clock_stops_the_update(monkeypatch):
+    now, sent = DAY.now(tz="UTC"), lambda t: SimpleNamespace(status_code=200, headers={"Date": f"{t:%a, %d %b %Y %H:%M:%S} GMT"},
+                                                             raise_for_status=lambda: None, json=lambda: {"ok": 1})
+    monkeypatch.setattr(espn._session, "get", lambda *a, **k: sent(now - pd.Timedelta(hours=3)))
+    assert espn.get("https://x") == {"ok": 1}  # a cached page
+    monkeypatch.setattr(espn._session, "get", lambda *a, **k: sent(now + pd.Timedelta(hours=3)))
+    with pytest.raises(ValueError, match="180 minutes slow"):
+        espn.get("https://x")
+
+
+def test_no_finished_fights_is_not_an_error(tmp_path):
+    none = upcoming.confirm(upcoming.results([_event("1", ("R", "10"), ("B", "20"))]), pd.DataFrame({"date": [DAY("2030-01-01")]}),
+                            pd.DataFrame(columns=["espn_id", "fighter_id"]))
+    assert ledger.add_results(none, tmp_path) == 0
 
 
 def test_a_missing_winner_waits_for_the_other_source():

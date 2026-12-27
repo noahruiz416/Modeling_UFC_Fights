@@ -58,7 +58,7 @@ def cards(st, events: list[dict]) -> tuple[list, dict, list]:
     ours = st.espn["athletes"].dropna(subset="fighter_id").set_index("espn_id").fighter_id
     taken = set(ours)
     for card in upcoming.cards(events):
-        when, ahead = pd.Timestamp(card["date"]), []
+        when, ahead, started = pd.Timestamp(card["date"]), [], card.pop("started")
         for f in card["fights"]:
             for side in "ab":
                 eid = f.pop(f"{side}_espn")
@@ -84,9 +84,11 @@ def cards(st, events: list[dict]) -> tuple[list, dict, list]:
             # A line is only good for the two fighters it was set for
             if line is not None and (line.red_id, line.blue_id) == (f["a_espn"], f["b_espn"]):
                 f["odds"] = {"p": _num(line.p_red), "a": _num(line.red_dec, 3), "b": _num(line.blue_dec, 3), "book": line.book}
-            o = f.get("odds", {})
+            o, red, blue = f.get("odds", {}), f.pop("a_espn"), f.pop("b_espn")
+            if started:
+                continue
             lines.append({"starts": card["start"], "date": card["date"], "event": card["event"], "cid": f["cid"],
-                          "red_espn": f.pop("a_espn"), "blue_espn": f.pop("b_espn"), "red": f["a"], "blue": f["b"],
+                          "red_espn": red, "blue_espn": blue, "red": f["a"], "blue": f["b"],
                           "v3": round(f["p"], 4), "v2": _num(model.predict(v2, row).a_win.iloc[0]), "market": o.get("p"),
                           "red_odds": o.get("a"), "blue_odds": o.get("b"), "book": o.get("book"),
                           "trained_through": st.model["trained_through"]})

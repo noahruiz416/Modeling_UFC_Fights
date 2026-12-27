@@ -30,7 +30,10 @@ def _append(name: str, rows: pd.DataFrame, folder: Path) -> int:
             rows = rows.reindex(columns=pd.read_csv(path, nrows=0).columns)
         gap = b"\n" if old and not old.endswith(b"\n") else b""
         tmp = path.with_suffix(".tmp")
-        tmp.write_bytes(old + gap + rows.to_csv(header=not old, index=False, lineterminator="\n").encode())
+        with open(tmp, "wb") as f:
+            f.write(old + gap + rows.to_csv(header=not old, index=False, lineterminator="\n").encode())
+            f.flush()
+            os.fsync(f.fileno())  # without this, a power cut just after the swap could leave an empty file
         os.replace(tmp, path)
     return len(rows)
 
@@ -42,7 +45,9 @@ def add_predictions(rows: list[dict], now: pd.Timestamp, folder: Path = LEDGER) 
     same = ["starts", "red_espn", "blue_espn", "v3", "market", "red_odds", "blue_odds"]
     seen = {c: tuple(map(str, r)) for c, r in zip(old.index, old[same].astype(object).where(old[same].notna(), None).values)}
     key = [tuple(map(str, r)) for r in new[same].astype(object).where(new[same].notna(), None).values]
-    changed = [seen.get(c) != k for c, k in zip(new.cid, key)]
+    # A later start on the same day, given once the first one has passed, does not open the card again
+    begun = set(zip(old.index, old.date.where(pd.to_datetime(old.starts, utc=True) <= now)))
+    changed = [seen.get(c) != k and (c, d) not in begun for c, d, k in zip(new.cid, new.date, key)]
     return _append("predictions", new[changed].assign(made_at=now.isoformat(timespec="seconds")), folder)
 
 

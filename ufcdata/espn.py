@@ -32,6 +32,13 @@ _session = requests.Session()
 _session.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=WORKERS))
 
 
+def _check_clock(sent: str | None) -> None:
+    """A slow clock would let the ledger take predictions after the first fight. A cached page has an older time, which is fine."""
+    late = pd.Timestamp(sent) - pd.Timestamp.now(tz="UTC") if sent else pd.Timedelta(0)
+    if late > pd.Timedelta(minutes=2):
+        raise ValueError(f"This computer's clock is {late.total_seconds() / 60:.0f} minutes slow. Set it and run the update again")
+
+
 def get(url: str, **params):
     """JSON, or None when ESPN has no such page. Anything else that keeps failing is an error."""
     for attempt in range(4):
@@ -40,6 +47,7 @@ def get(url: str, **params):
             if r.status_code == 404:
                 return None
             r.raise_for_status()
+            _check_clock(r.headers.get("Date"))
             return r.json()
         except requests.RequestException:
             if attempt == 3:
