@@ -42,3 +42,19 @@ def results(events: list[dict]) -> pd.DataFrame:
                 rows.append([c["id"], str(espn.day(ev["date"]).date()), won[0] if len(won) == 1 else None,
                              *(k["id"] for k in c["competitors"])])
     return pd.DataFrame(rows, columns=["cid", "date", "winner", "x", "y"])
+
+
+def confirm(done: pd.DataFrame, fights: pd.DataFrame, athletes: pd.DataFrame) -> pd.DataFrame:
+    """Check fights without a winner against our own table, and leave out the ones that are not in it yet.
+
+    ESPN can call a fight finished before it names the winner, or never name one. A saved result is not changed later.
+    """
+    theirs = {f: e for e, f in zip(athletes.espn_id, athletes.fighter_id) if pd.notna(f)}
+    known = {}
+    for f in fights[fights.date >= pd.to_datetime(done.date).min() - pd.Timedelta(days=1)].itertuples():
+        pair = frozenset((theirs.get(f.fighter_1_id), theirs.get(f.fighter_2_id)))
+        known |= {(pair, f.date + pd.Timedelta(days=d)): theirs.get(f.winner_id) for d in (-1, 0, 1)}
+    key = [(frozenset((r.x, r.y)), pd.Timestamp(r.date)) for r in done.itertuples()]
+    winner = [w if pd.notna(w) else known.get(k) for w, k in zip(done.winner, key)]
+    keep = [pd.notna(w) or k in known for w, k in zip(done.winner, key)]
+    return done.assign(winner=pd.Series(winner, done.index, object))[keep]

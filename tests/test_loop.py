@@ -148,6 +148,19 @@ def test_the_ledger_closes_at_the_first_fight_not_the_main_card():
     assert (card["start"], card["date"]) == ("2023-04-08T22:00Z", "2023-04-08")
 
 
+def test_a_missing_winner_waits_for_the_other_source():
+    """ESPN still has no winner for a decision in February 2026, and a result can't be changed once it is saved."""
+    done = pd.DataFrame([["1", "2030-01-10", None, "10", "20"], ["2", "2030-01-10", None, "11", "21"], ["3", "2030-01-10", None, "12", "22"],
+                         ["4", "2030-01-10", "13", "13", "23"]], columns=["cid", "date", "winner", "x", "y"])
+    athletes = pd.DataFrame({"espn_id": ["10", "20", "11", "21", "12", "22"], "fighter_id": ["r1", "b1", "r2", "b2", "r3", "b3"]})
+    fights = pd.DataFrame([[DAY("2030-01-10"), "b1", "r1", "b1", "win"], [DAY("2030-01-11"), "r2", "b2", None, "draw"],
+                           [DAY("2029-01-10"), "r3", "b3", "r3", "win"]],
+                          columns=["date", "fighter_1_id", "fighter_2_id", "winner_id", "result"])
+    got = upcoming.confirm(done, fights, athletes).set_index("cid").winner
+    assert list(got.index) == ["1", "2", "4"]  # 3 has only an older meeting, so it is tried again next time
+    assert got["1"] == "20" and pd.isna(got["2"]) and got["4"] == "13"
+
+
 def test_a_card_that_already_happened_does_not_stop_the_update(raw_dir, monkeypatch):
     """ESPN can leave a card open after its fights, or one that was called off, are behind us."""
     monkeypatch.setattr(model, "train", _flat_model)
