@@ -3,6 +3,7 @@
 ledger/predictions.csv only ever grows. A new line is added when a prediction, its odds or the start time change, and
 nothing is written once the card has started, so the last line for a fight is the one that counts.
 """
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -20,12 +21,17 @@ def read(name: str, folder: Path = LEDGER) -> pd.DataFrame:
 
 
 def _append(name: str, rows: pd.DataFrame, folder: Path) -> int:
+    """The old lines are copied as they are and the file is swapped in one step, so a crash can't leave half a line."""
     folder.mkdir(exist_ok=True)
     path = folder / f"{name}.csv"
     if len(rows):
-        if path.exists():
+        old = path.read_bytes() if path.exists() else b""
+        if old:
             rows = rows.reindex(columns=pd.read_csv(path, nrows=0).columns)
-        rows.to_csv(path, mode="a", header=not path.exists(), index=False)
+        gap = b"\n" if old and not old.endswith(b"\n") else b""
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(old + gap + rows.to_csv(header=not old, index=False, lineterminator="\n").encode())
+        os.replace(tmp, path)
     return len(rows)
 
 

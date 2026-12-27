@@ -161,6 +161,19 @@ def test_a_missing_winner_waits_for_the_other_source():
     assert got["1"] == "20" and pd.isna(got["2"]) and got["4"] == "13"
 
 
+def test_an_interrupted_write_leaves_the_ledger_whole(tmp_path, monkeypatch):
+    t = DAY("2030-01-08", tz="UTC")
+    ledger.add_predictions([_line()], t, tmp_path)
+    before = (tmp_path / "predictions.csv").read_bytes()
+    monkeypatch.setattr(ledger.os, "replace", lambda *a: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        ledger.add_predictions([_line(cid="2")], t, tmp_path)
+    assert (tmp_path / "predictions.csv").read_bytes() == before
+    monkeypatch.undo()
+    ledger.add_predictions([_line(cid="2")], t, tmp_path)
+    assert (tmp_path / "predictions.csv").read_bytes().startswith(before) and len(ledger.read("predictions", tmp_path)) == 2
+
+
 def test_a_card_that_already_happened_does_not_stop_the_update(raw_dir, monkeypatch):
     """ESPN can leave a card open after its fights, or one that was called off, are behind us."""
     monkeypatch.setattr(model, "train", _flat_model)
