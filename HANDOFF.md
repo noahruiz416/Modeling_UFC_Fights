@@ -14,7 +14,7 @@ The `main` and `develop` branches contain only a two-line README, since the proj
 
 | Task | Branch | Who | Where it stands |
 | --- | --- | --- | --- |
-| The whole project, waiting for the owner to merge it | `claude/ufc-model-redux` | Claude Code | Release notes are written. No pull request is open. |
+| The whole project, waiting for the owner to merge it | `claude/sharp-maxwell-ig09au` | Claude Code | Release notes are written. No pull request is open. |
 
 ## Next
 
