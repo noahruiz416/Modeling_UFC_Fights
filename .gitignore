@@ -66,7 +66,7 @@ node_modules/
 *.onnx
 *.npz
 
-# Existing research tables, snapshots and application outputs (see CONTRIBUTING.md)
+# Existing research tables, snapshots and application outputs (see .github/CONTRIBUTING.md)
 !/app/cards.json
 !/app/compare.json
 !/app/experiments.json
