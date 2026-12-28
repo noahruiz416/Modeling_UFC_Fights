@@ -17,7 +17,7 @@ const get=id=>els[id]??=el(),D=Date,off=now?D.parse(now)-D.now():0;
 class Later extends D{constructor(...a){a.length?super(...a):super(D.now()+off)}static now(){return D.now()+off}}
 const x={console,Blob,setTimeout,clearTimeout,Date:Later,location:{hash:''},addEventListener(){},ResizeObserver:class{observe(){}},
   localStorage:{getItem:()=>JSON.stringify(picks||{})},document:{getElementById:get,querySelectorAll:()=>[],activeElement:null},
-  fetch:async f=>({ok:true,json:async()=>files[f]??JSON.parse(fs.readFileSync(app+'/'+f))})};
+  fetch:async f=>({ok:files[f]!==false,json:async()=>files[f]??JSON.parse(fs.readFileSync(app+'/'+f))})};
 x.window=x;vm.createContext(x);process.on('unhandledRejection',e=>{console.error(e);process.exit(1)});
 const html=fs.readFileSync(app+'/index.html','utf8');
 vm.runInContext(fs.readFileSync(app+'/predict.js','utf8')+html.split('<script>').pop().split('</script>')[0],x);
@@ -51,3 +51,9 @@ def test_my_picks_follow_the_fighter():
              {"1": pick("1", "a", 60), "2": pick("2", "a", 40), "3": pick("3", "a", 60)})
     assert "<td>You</td><td>1 of 2</td>" in p["livetab"]  # wrong, right, and a replaced opponent
     assert p["melist"].count("Wrong") == 1 and p["melist"].count("Right") == 1 and "No winner" in p["melist"]
+
+
+def test_live_results_failure_does_not_block_predictions():
+    p = page({"live.json": False})
+    assert p["pa"].endswith("%") and p["pb"].endswith("%")
+    assert "unavailable" in p["livenote"]
