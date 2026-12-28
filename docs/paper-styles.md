@@ -166,7 +166,7 @@ One pairing stood out. From 2017 to 2022, technical kickers beat brawlers 13 poi
 
 ## 4 Using archetypes to forecast
 
-Once every fighter has a category, it can be used as a feature to the model. This section tests whether the category adds information that the model does not already have.
+Once every fighter has a category, it can be used as a feature of the model. This section tests whether the category adds information that the model does not already have.
 
 ### 4.1 The six archetypes as features
 
