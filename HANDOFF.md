@@ -34,6 +34,8 @@ Version 3, the website, API, prediction database and both papers are on `main`.
 
 ## Log
 
+**2026-12-28, Codex, `codex/open-source-readiness`.** Added an optional commit hook, automated checks for ignored files and credentials and guidance on generated files. The temporary index tests and workflow lint passed. This change did not run live data collection.
+
 **2026-12-28, Codex, `codex/open-source-readiness`.** Added contributor checks, reporting instructions and a pull request form. CI now runs the tests and checks the ledger. The local test run passed 96 tests and skipped 3 with 318 warnings. The ledger did not change. The data update and hosted workflow were not run.
 
 **2026-12-27, Claude Code, `claude/sharp-maxwell-ig09au`.** Reviewed the audit below. A prediction could still be added after a card had started if ESPN listed a wrong time, moved the start later on the same day or the clock of the computer was slow, so each of these now closes the ledger or stops the update. The messages for a refused download now say how to continue. The full test suite gave 96 passed and 3 skipped, and all 99 passed on a copy with the data. The January 16 card was graded again on a copy with other made-up results: a no contest, a draw, a disqualification, two overturned results, two cancelled fights, a late replacement, swapped corners and a fight moved to February. Changing every result from a given day on did not move any input of the fights up to that day, for five days between 2018 and 2024. The published table of experiments reproduced. Nothing was tested on Windows or macOS. The ledger and the model were not updated in this repository.
