@@ -259,18 +259,31 @@ function drawCards(){
     return `<button type="button" class="bout" data-i="${i}"><span>${t(esc(f.a),!none&&p>50)}</span><span class="e">${t(esc(f.b),!none&&p<50)}</span>${none?'':`<span class="bar"><i style="width:${f.p*100}%"></i><i></i></span><span>${p}%</span><span class="e">${100-p}%</span>`}<small>${esc((f.womens?'Women’s ':'')+(f.womens?f.weight_class.toLowerCase():f.weight_class))}, ${f.rounds} rounds${none?'. No record to go on, so no pick':thin?'. Little UFC history':''}${o?`<br>${esc(o.book)}: ${pct(o.p)}% – ${100-pct(o.p)}% (${am(o.a)}, ${am(o.b)})`:''}${m&&m.side?`<br>Your pick: ${esc(m.side==='a'?m.a:m.b)}`:''}</small></button>`}).join('');
 }
 const findBout=cid=>{for(const c of C)for(const f of c.fights)if(f.cid===cid)return{c,f}};
+let draftBout=null;
+$('mine').addEventListener('input',()=>{draftBout=S.f});
 function drawMine(p,sa,sb){
-  const box=$('mine'),hit=S.f&&findBout(S.f);box.hidden=!hit;if(!hit)return;
+  const box=$('mine'),hit=S.f&&findBout(S.f);
+  // Pick sides refer to the original card order.
+  box.hidden=!hit||hit.f.a_id!==S.a;
+  if(!hit||draftBout!==S.f)draftBout=null;
+  if(box.hidden)return;
   const {c,f}=hit,m=pick(f)||{},o=f.odds,closed=Date.now()>=Date.parse(c.start),opt=(v,cur)=>`<option value="">No pick</option><option value="a"${cur==='a'?' selected':''}>${esc(sa)}</option><option value="b"${cur==='b'?' selected':''}>${esc(sb)}</option>`;
   let line='No betting odds for this fight yet.';
   if(o){const g=Math.round((p-o.p)*100),w=g>0?sa:sb;line=`${esc(o.book)} has it ${pct(o.p)}% ${esc(sa)}, ${100-pct(o.p)}% ${esc(sb)} (${am(o.a)}, ${am(o.b)}). `+(Math.abs(g)<3?'The model roughly agrees.':`The model likes ${esc(w)} ${Math.abs(g)} points more than the odds do.`+(Math.abs(g)>=15?' When they are this far apart, the odds are usually the better guess.':''))}
+  if(!closed&&draftBout===f.cid){
+    box.querySelector('.note').innerHTML=line;
+    return;
+  }
+  draftBout=null;
   box.innerHTML=`<h3>Your pick</h3><p class="note">${line}</p>`+(closed?`<p class="do">This card has started, so picks are locked.${m.side?' You took '+esc(m.side==='a'?sa:sb)+'.':''}</p>`:
   `<div><label for="mside">Winner</label><select id="mside">${opt('',m.side)}</select></div><div><label for="mpct">Your chance for them, %</label><input id="mpct" type="number" inputmode="numeric" min="1" max="99" value="${m.pct??''}" placeholder="Optional"></div><div><label for="mstake">Paper bet, $</label><input id="mstake" type="number" inputmode="decimal" min="0" step="1" value="${m.stake||''}" placeholder="${o?'0':'Needs odds'}"${o?'':' disabled'}></div>`+
   APPS.map((x,i)=>`<div><label for="mapp${i}">${x} picks</label><select id="mapp${i}">${opt('',(m.apps||{})[x])}</select></div>`).join('')+
   `<div class="do"><button class="solid" type="submit">Save pick</button>${mine[f.cid]?'<button type="button" id="mdel">Remove</button>':''}<span id="msaid" aria-live="polite"></span></div>`);
 }
 async function savePick(e){
-  e.preventDefault();const {c,f}=findBout(S.f),said=$('msaid'),o=f.odds,old=pick(f);
+  e.preventDefault();const hit=findBout(S.f);
+  if(!hit||hit.f.a_id!==S.a)return;
+  const {c,f}=hit,said=$('msaid'),o=f.odds,old=pick(f);
   if(Date.now()>=Date.parse(c.start)){draw();return}
   const apps={};APPS.forEach((x,i)=>{if($('mapp'+i).value)apps[x]=$('mapp'+i).value});
   const side=$('mside').value,n=+$('mpct').value,stake=side&&o?Math.max(0,+$('mstake').value||0):0;
@@ -279,9 +292,9 @@ async function savePick(e){
   const same=old&&old.side===side&&old.stake===stake&&old.odds;
   const d={cid:f.cid,date:c.date,event:c.event,a:f.a,b:f.b,side:side||null,pct:side&&n>=1&&n<=99?n:null,stake,odds:stake?(same?old.odds:side==='a'?o.a:o.b):null,v3:f.p,market:o?o.p:null,apps,at:new Date().toISOString()};
   said.textContent='Saving.';
-  try{await store.set(f.cid,d);mine[f.cid]=d;drawCards();drawPicks();drawLive();draw();$('msaid').textContent='Saved.'}catch(x){said.textContent='That did not save. Try again.'}
+  try{await store.set(f.cid,d);mine[f.cid]=d;if(draftBout===f.cid)draftBout=null;drawCards();drawPicks();drawLive();draw();if(S.f===f.cid&&!$('mine').hidden&&$('msaid'))$('msaid').textContent='Saved.'}catch(x){said.textContent='That did not save. Try again.'}
 }
-async function dropPick(){const id=S.f;try{await store.del(id);delete mine[id];drawCards();drawPicks();drawLive();draw()}catch(x){$('msaid').textContent='That did not delete. Try again.'}}
+async function dropPick(){const id=S.f;try{await store.del(id);delete mine[id];if(draftBout===id)draftBout=null;drawCards();drawPicks();drawLive();draw()}catch(x){$('msaid').textContent='That did not delete. Try again.'}}
 // Corners can swap and opponents can change after a pick is saved, so results are matched on the names
 const won=m=>{const r=L.find(r=>r[2]===m.cid);if(!r)return null;if(r[10]===null||![r[3],r[4]].includes(m.a)||![r[3],r[4]].includes(m.b))return 'void';return r[r[10]===1?3:4]===m.a?'a':'b'};
 const pick=f=>{const m=mine[f.cid],o=x=>x==='a'?'b':x==='b'?'a':x;if(!m||m.a!==f.b||m.b!==f.a)return m;return{...m,a:f.a,b:f.b,side:o(m.side),apps:Object.fromEntries(Object.entries(m.apps||{}).map(([k,v])=>[k,o(v)]))}};
@@ -294,9 +307,20 @@ function drawPicks(){
   $('melist').innerHTML=`<table class="log"><tbody>`+all.map(m=>{const w=won(m),me=m.side==='a'?m.a:m.b,them=m.side==='a'?m.b:m.a,mp=m.side==='a'?m.v3:1-m.v3,op=m.market===null?null:m.side==='a'?m.market:1-m.market;
     return `<tr><td>${esc(me)} over ${esc(them)}<small>${esc(m.event)}, ${nice(m.date)}</small><small>${m.pct?'You '+(+m.pct)+'%, ':''}model ${pct(mp)}%${op===null?'':', odds '+pct(op)+'%'}</small></td><td>${!w?(toDay(m.date)<today-3?'No result':'Waiting'):w==='void'?'No winner':w===m.side?'Right':'Wrong'}<small>${m.stake?`$${+m.stake} at ${am(+m.odds)}${w&&w!=='void'?', '+money(profit(m)):''}`:'No bet'}</small></td></tr>`}).join('')+'</tbody></table>';
 }
+let liveUnavailable=false;
+async function loadLive(){
+  try{
+    const rows=await load('live.json');
+    if(Array.isArray(rows)&&rows.every(Array.isArray))return rows;
+  }catch{
+    // Predictions and saved picks work without scoreboard results.
+  }
+  liveUnavailable=true;
+  return [];
+}
 function drawLive(){
   const F2=L.filter(r=>r[10]!==null),first=C[0],by={};
-  $('livenote').textContent=F2.length?`Picks saved before each card started and scored afterwards, since December 26, 2026. ${F2.length} fights so far.`:`Every pick is now saved before the card starts and scored afterwards. Nothing has been scored yet.${first?` The first card is ${first.event}, ${nice(first.date)}.`:''}`;
+  $('livenote').textContent=liveUnavailable?'Live results are unavailable. Reload to try again.':F2.length?`Picks saved before each card started and scored afterwards, since December 26, 2026. ${F2.length} fights so far.`:`Every pick is now saved before the card starts and scored afterwards. Nothing has been scored yet.${first?` The first card is ${first.event}, ${nice(first.date)}.`:''}`;
   const row=(n,l)=>{by[n]=l},P=(i)=>F2.filter(r=>r[i]!==null).map(r=>[r[i],r[10]]);row('V.3 (this app)',P(5));row('V.2',P(6));row('Betting odds',P(7));
   const settled=Object.values(mine).filter(m=>['a','b'].includes(won(m)));
   row('You',settled.filter(m=>m.side).map(m=>[m.pct?(m.side==='a'?m.pct/100:1-m.pct/100):m.side==='a'?1:0,won(m)==='a'?1:0,!m.pct,won(m)===m.side]));
@@ -359,7 +383,7 @@ for(const [on,off] of [['pointerover','pointerout'],['focusin','focusout']]){$('
 $('cls').innerHTML=CLASSES.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 $('cls').addEventListener('change',e=>{S.limit=+e.target.value;draw()});
 $('rds').addEventListener('change',e=>{S.rounds=+e.target.value;draw()});
-$('swap').addEventListener('click',()=>{[S.a,S.b]=[S.b,S.a];S.red=-(S.red||0);delete S.f;draw()});
+$('swap').addEventListener('click',()=>{[S.a,S.b]=[S.b,S.a];S.red=-(S.red||0);draw()});
 $('cor').addEventListener('change',e=>{S.red=+e.target.value;draw()});$('edge').addEventListener('change',drawBank);
 $('mine').addEventListener('submit',savePick);$('mine').addEventListener('click',e=>{if(e.target.id==='mdel')dropPick()});addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){card=+b.dataset.i;const x=$('chips').scrollLeft;drawCards();$('chips').scrollLeft=x;$('chips').children[card].focus()}});
@@ -369,7 +393,7 @@ const calSize=new ResizeObserver(()=>{drawCal();drawBank()});calSize.observe($('
 
 async function start(){
   try{
-    let fs;[[M],fs,C,R,X,[K],L]=await Promise.all([load('model.json'),load('fighters.json',n=>{if(!M||!F)$('say').textContent=`Fetching fighters, ${(n/1e6).toFixed(1)} MB so far.`}),load('cards.json'),load('record.json'),load('experiments.json'),load('compare.json'),load('live.json')]);F=fs;
+    let fs;[[M],fs,C,R,X,[K],L]=await Promise.all([load('model.json'),load('fighters.json',n=>{if(!M||!F)$('say').textContent=`Fetching fighters, ${(n/1e6).toFixed(1)} MB so far.`}),load('cards.json'),load('record.json'),load('experiments.json'),load('compare.json'),loadLive()]);F=fs;
   }catch(e){$('na').textContent='Could not load';$('say').textContent='The fighter data did not load. Reload the page to try again.';return}
   for(const f of F){byId[f.id]=f;f.key=plain(f.name+' '+(f.nick||''))}
   for(const r of R)r.key=plain(r[1]+' '+r[2]+' '+r[3]);

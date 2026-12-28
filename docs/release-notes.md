@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Predictions still load when live results are unavailable. Adjusting rounds, weight or corners keeps an unsaved pick for the current fight. Swapping the fighters back restores the pick form in card order.
+
 `serve --update-hours 0` disables scheduled updates even when `UFC_UPDATE_HOURS` is set. Omit the flag to inherit the environment setting. Negative intervals still disable scheduling. Both settings reject nonfinite and oversized intervals at startup.
 
 ## December 28, 2026
