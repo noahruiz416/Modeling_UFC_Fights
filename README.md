@@ -1,14 +1,70 @@
 # MMA Analytics
-A redux of my original UFC fight prediction project: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model
 
-# Summary
-This project collects every UFC fight since 1993, cleans the data and trains a model that predicts who will win. The predictions are shown in a simple web application, along with the factors that led to each one.
+Predict UFC matchups, inspect each feature’s contribution and compare models on fights that happened after training. The Python package collects results dating back to 1993 and powers a local web app and REST API.
+
+[Model card](docs/model-card.md) · [API reference](docs/api.md) · [Example models](examples) · [Contributing](.github/CONTRIBUTING.md)
+
+## Quick start
+
+**Explore the bundled predictions** with Python 3.10+ from the repository root. This serves the saved snapshot without downloading fight data or training a model.
+
+```bash
+python -m http.server 8080 --bind 127.0.0.1 -d app
+```
+
+Open [localhost:8080](http://localhost:8080). Press Ctrl+C to stop.
+
+**Develop locally** in a virtual environment. The test suite skips checks that need missing data.
+
+```bash
+git clone https://github.com/noahruiz416/mma-analytics.git
+cd mma-analytics
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
+
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`.
+
+## Run the full app
+
+> [!IMPORTANT]
+> `update` downloads data, retrains the model, refreshes the web snapshot and can append predictions to [the ledger](ledger/predictions.csv). Use a separate checkout for trial runs. Never edit existing ledger entries.
+
+```bash
+python -m ufcdata update
+python -m ufcdata serve
+```
+
+Open [the app](http://localhost:8000) or [interactive API docs](http://localhost:8000/docs). Try a matchup from a second terminal while the server runs.
+
+```bash
+curl http://localhost:8000/v1/predictions -H 'Content-Type: application/json' \
+  -d '{"a":"Khabib Nurmagomedov","b":"Alex Pereira"}'
+```
+
+The response includes win probabilities, possible finishes and the reasons behind the prediction. The service records predictions in `data/ufc.db`.
+
+Run `update` again after each event, or use `serve --update-hours 24` for daily updates. An explicit `--update-hours 0` disables scheduling even if `UFC_UPDATE_HOURS` is set.
+
+## Build your own model
+
+1. Run `python -m ufcdata build` to create CSV and Parquet tables in `data/processed`.
+2. Start with [logistic regression](examples/baseline.py) or [XGBoost](examples/xgb_red_blue.py). Read the [data notes](#data) before choosing features.
+3. Register a model in [EXPERIMENTS](ufcdata/modeling/experiments.py) and run `python -m ufcdata experiments`. Train each year’s model only on earlier fights. Select on 2017–2022 and reserve 2023 onward for confirmation.
+
+## Results
+
 
 On 2,069 fights from 2023 to 2026, the current model picked the winner 66.3% of the time. The betting odds are still more accurate. On the 1,788 of those fights that have odds available, the odds picked 69.6% of winners and the model picked 66.9%. For this reason I do not recommend using the model to place real bets.
 
 On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository were created before the correction. After it, Version 3 picks 66.4% of winners instead of 66.3%.
 
-# The Three Versions
+<details>
+<summary>Model history, features and experiments</summary>
+
+### The Three Versions
 The project has had three models. The rest of this repository refers to them by number.
 
 | Version | What it is | What makes it different | Accuracy, 2023 to 2026 |
@@ -19,7 +75,7 @@ The project has had three models. The rest of this repository refers to them by 
 
 Version 1 reported 71% accuracy, which is higher than the later versions. However, that number was inflated by data leakage. On 2,259 fights after the training cutoff of all three models, Version 1 picked 56.1% of winners, Version 2 picked 64.0% and Version 3 picked 65.9%. The [model comparison](docs/model-comparison.md) explains these problems in detail.
 
-# What the Model Looks At
+### What the Model Looks At
  - Fighter record and the quality of past opponents
  - Striking and grappling, adjusted for who the fighter faced
  - Record before and outside the UFC
@@ -30,45 +86,16 @@ Version 1 reported 71% accuracy, which is higher than the later versions. Howeve
 
 The model is linear in the log-odds: each feature has one coefficient, and their products are summed. Because of this, every prediction can be broken down into the exact contribution of each feature, in log-odds.
 
-# What Did Not Help
+### What Did Not Help
 Most of the ideas I tested did not improve on Version 3. The two papers cover them in detail.
 
  - A Markov chain fight simulator and XGBoost (gradient-boosted decision trees) did not perform better than Version 3
  - Fighter archetypes, which are k-means clusters of career stats such as maulers (Khabib) and knockout artists (Ngannou), describe fighters well but did not improve the predictions. The app still shows them for reference
  - Neural networks, which can learn nonlinear effects and interactions that a linear model cannot, gave predictions very close to those of Version 3 and were not more accurate
 
-# How to Run the Project
-```bash
-pip install -e ".[dev]"
-python -m ufcdata update            #pulls new fights and odds, scores past predictions and makes new ones
-python -m ufcdata serve             #website, API and database, go to http://localhost:8000
-python -m ufcdata experiments       #scores every experiment
-pytest
-```
-The second command should be run again after each UFC event and takes around 3 minutes. If you start the server with `--update-hours 24`, it will run the update once a day automatically.
+</details>
 
-## Using the Model From Another Program
-```bash
-curl localhost:8000/v1/predictions -H 'Content-Type: application/json' \
-  -d '{"a": "Khabib Nurmagomedov", "b": "Alex Pereira"}'
-```
-This returns the estimated probability of each fighter winning, the ways the fight could end and the reasons for the prediction. Each prediction is also saved in a small database at `data/ufc.db` and graded after the fight. For more information see the [API Guide](docs/api.md).
-
-## How the Update Works
-Each time `python -m ufcdata update` is run, it will:
- 1. Collect new fights, fights from other promotions, upcoming cards and betting odds
- 2. Score the predictions that were saved before each card started
- 3. Rebuild the features and retrain the model
- 4. Run every experiment again with the new fights
- 5. Save predictions for the upcoming cards and update the web app
-
-Predictions are saved in `ledger/predictions.csv`. The update only adds lines to this file and stops once a card has started, so a prediction cannot change after the fact.
-
-## How to Run Your Own Experiment
-Add an entry to `EXPERIMENTS` in [ufcdata/modeling/experiments.py](ufcdata/modeling/experiments.py) and run `python -m ufcdata experiments`. Every experiment is evaluated by walk-forward validation: each year is predicted by a model trained only on earlier years. Select on 2017 to 2022, and then use 2023 and later as the holdout.
-
-# Resource Guide
-Below is what you will find in each folder of this repository.
+## Resource Guide
 
 ### docs
 - [Model Card](docs/model-card.md): how the current model was trained and how well it performs
@@ -81,7 +108,7 @@ Below is what you will find in each folder of this repository.
 - [Second paper](docs/paper-styles.md): fighter archetypes, neural networks and the reasons for keeping the simpler model
 
 ### app
-A version of the web app that needs no server. To try it, run `python -m http.server 8080 -d app`. The full version is in `ufcdata/server/web`.
+The static snapshot used in the quick start. The full version is in `ufcdata/server/web`.
 
 ### ufcdata
 The code that collects the data, trains the model and serves the website and API.
@@ -105,7 +132,7 @@ Predictions saved before each card, their results, and the picks from other apps
 ### tests
 Test cases for the data, features, model and prediction service.
 
-# Data
+## Data
 The UFC data is not stored in this repository. The only exception is the set of tables from ESPN (`data/espn`), since those take a long time to download. To create the rest, run `python -m ufcdata build`, which saves everything as CSV and Parquet files in `data/processed`.
 
 | File | What it has |
@@ -126,7 +153,7 @@ If you want to train your own model on `red_blue`, keep the following in mind:
 
 In `model_fights`, the columns that start with `target_` are the targets and should never be used as features. The columns that start with `market_` are the betting odds, which I only use for comparison.
 
-# References
+## References
 - https://github.com/Greco1899/scrape_ufc_stats (fight data, a daily copy of ufcstats.com, GPL-3.0)
 - https://github.com/WarrierRajeev/UFC-Predictions (Rajeev Warrier, for the original dataset and its layout)
 - https://www.espn.com/mma (upcoming cards, fights outside the UFC and betting odds)

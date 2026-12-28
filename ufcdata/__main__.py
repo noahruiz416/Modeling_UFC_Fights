@@ -6,6 +6,7 @@ import uvicorn
 
 from . import store, update
 from .modeling import experiments
+from .server.config import update_hours
 
 
 def main():
@@ -18,7 +19,7 @@ def main():
     s = sub.add_parser("serve", help="run the platform and the API")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
-    s.add_argument("--update-hours", type=float, default=0, help="get new results this often. 0 means only when asked")
+    s.add_argument("--update-hours", type=update_hours, help="get new results this often. 0 means only when asked")
     args = p.parse_args()
     if args.cmd == "build":
         with store.only_one():
@@ -32,7 +33,7 @@ def main():
     else:
         if args.host not in ("127.0.0.1", "localhost") and not os.environ.get("UFC_API_KEY"):
             p.error("set UFC_API_KEY before opening this to other computers, or anyone who finds it can use it")
-        if args.update_hours:
+        if args.update_hours is not None:
             os.environ["UFC_UPDATE_HOURS"] = str(args.update_hours)
         uvicorn.run("ufcdata.server.api:app", host=args.host, port=args.port)
 
