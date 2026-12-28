@@ -5,7 +5,6 @@ import time
 from datetime import date as Date
 from typing import Literal
 
-import numpy as np
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -13,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from . import archetypes, db, espn, model, ratings, store
 from .clean import WEIGHT_LIMITS
 from .export import APP_DIR
+from .record import summarize_record
 
 router = APIRouter(prefix="/v1", tags=["Platform"])
 RETIRED = ratings.AWAY  # after this long away, a fighter is judged as they were after their last fight
@@ -415,14 +415,6 @@ def unpick(prediction_id: str):
         c.execute("DELETE FROM picks WHERE prediction_id = ?", (prediction_id,))
 
 
-def _score(p: pd.Series, a_won: pd.Series) -> dict:
-    if not len(p):
-        return {"fights": 0, "right": 0, "accuracy": None, "log_loss": None}
-    said = np.where(a_won, p, 1 - p).astype(float).clip(1e-9)
-    right = (p >= .5) == a_won
-    return {"fights": len(p), "right": int(right.sum()), "accuracy": round(float(right.mean()), 4), "log_loss": round(float(-np.log(said).mean()), 4)}
-
-
 @router.get("/record")
 def record(request: Request):
     """The accuracy of the saved predictions. Each fight counts once, using the last prediction made before it."""
@@ -434,15 +426,7 @@ def record(request: Request):
         total = c.execute("SELECT count(*) FROM predictions").fetchone()[0]
         models = [dict(r) for r in c.execute("SELECT m.id, m.first_used, m.trained_through, m.trained_on, count(p.id) AS predictions "
                                              "FROM models m LEFT JOIN predictions p ON p.model_id = m.id GROUP BY m.id ORDER BY m.first_used DESC LIMIT 20")]
-    priced = d[d.market.notna()]
-    done = list({p["fight_id"]: p for p in reversed(picks) if p["pick"]["correct"] is not None}.values())  # the last pick on each fight
-    bets = [p["pick"] for p in picks if p["pick"]["profit"] is not None]
-    return {"saved": total, "waiting": waiting,
-            "all": _score(d.a_win, d.outcome == "a"), **{k: _score(v.a_win, v.outcome == "a") for k, v in sources.items()},
-            "against_odds": {"model": _score(priced.a_win, priced.outcome == "a"), "odds": _score(priced.market, priced.outcome == "a")},
-            "picks": {"made": len(picks), "graded": len(done), "right": sum(p["pick"]["correct"] for p in done),
-                      "model_right": sum(p["correct"] for p in done), "bets": len(bets),
-                      "staked": round(sum(b["stake"] for b in bets), 2), "profit": round(sum(b["profit"] for b in bets), 2)},
+    return {"saved": total, "waiting": waiting, **summarize_record(d, sources, picks),
             "models": models, "backtest": request.app.state.backtest}
 
 

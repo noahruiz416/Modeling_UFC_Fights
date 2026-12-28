@@ -8,6 +8,7 @@ Read the [repository rules](../AGENTS.md), then choose the row for your change. 
 | Features and predictions | [`ufcdata/features.py`](../ufcdata/features.py), [`ufcdata/model.py`](../ufcdata/model.py) |
 | Model comparisons | [`ufcdata/experiments.py`](../ufcdata/experiments.py), [`Docs/Model_Comparison.md`](../Docs/Model_Comparison.md) |
 | Prediction history | [`ufcdata/ledger.py`](../ufcdata/ledger.py), [`ledger`](../ledger) |
+| Saved predictions and scoring | [`ufcdata/service.py`](../ufcdata/service.py), [`ufcdata/record.py`](../ufcdata/record.py) |
 | API and interface | [`ufcdata/api.py`](../ufcdata/api.py), [`ufcdata/web`](../ufcdata/web) |
 
 ## Commands
