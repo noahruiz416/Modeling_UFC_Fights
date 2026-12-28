@@ -19,6 +19,7 @@ from .. import store
 from ..collect.clean import WEIGHT_LIMITS
 from ..tracking import db
 from . import service
+from .config import update_hours
 
 WEB = Path(__file__).parent / "web"
 OPEN = ("/", "/v1/health", "/docs", "/openapi.json", "/favicon.ico")  # these work without a key
@@ -26,12 +27,12 @@ OPEN = ("/", "/v1/health", "/docs", "/openapi.json", "/favicon.ico")  # these wo
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    hours = update_hours(os.environ.get("UFC_UPDATE_HOURS") or "0")
     st = store.load(store.DATA_DIR)
     app.state.store, app.state.live, app.state.backtest = st, service.Live(st), service.backtest()
     app.state.update = {"state": "idle"}
     st.ratings  # slow the first time, so not on someone's first request
     db.sync(st, app.state.live.kinds)
-    hours = float(os.environ.get("UFC_UPDATE_HOURS") or 0)
     stop = service.schedule(app, hours) if hours > 0 else None
     yield
     if stop:

@@ -1,5 +1,9 @@
 # Release Notes
 
+## Unreleased
+
+`serve --update-hours 0` disables scheduled updates even when `UFC_UPDATE_HOURS` is set. Omit the flag to inherit the environment setting. Both settings reject negative, nonfinite and oversized intervals at startup.
+
 ## December 28, 2026
 
 The code in `ufcdata` is now grouped into `collect`, `modeling`, `tracking` and `server`. The commands, the API and the predictions did not change. However, imports in your own scripts need the new names, for example `from ufcdata.modeling import model` instead of `from ufcdata import model`. The API is now at `ufcdata.server.api:app`.
