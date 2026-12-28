@@ -6,3 +6,17 @@ data/*
 !data/espn/
 research
 .env
+
+.env.*
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.p8
+**/*.db
+**/*.sqlite*
+**/credentials.json
+**/secrets
+**/private
+**/*.tfstate*

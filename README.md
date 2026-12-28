@@ -128,3 +128,10 @@ In `model_fights`, the columns that start with `target_` are the outcomes and sh
 - https://doi.org/10.1016/j.ijforecast.2022.01.007 (Holmes, McHale and Żychaluk, for the idea behind the skill ratings)
 - https://agentmma.com, https://fightiq.net and https://www.ufcalendar.com (records of other apps)
 - https://scikit-learn.org and https://pytorch.org (modeling tools)
+
+
+## Contributing and reuse
+
+The [contributor guide](CONTRIBUTING.md) covers local checks, test data and the review of third-party material. See the [security policy](SECURITY.md) to report a vulnerability privately.
+
+Licensing is pending a rights review. This repository does not yet grant an open-source license. Existing third-party terms still apply.

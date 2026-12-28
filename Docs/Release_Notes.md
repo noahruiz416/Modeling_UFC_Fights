@@ -1,5 +1,9 @@
 # Release Notes
 
+## December 28, 2026
+
+The [contributor guide](../CONTRIBUTING.md) explains how to run tests without downloading fight records. Pull requests now include a test workflow that checks whether the tests changed the prediction ledger.
+
 ## December 26, 2026
 This release allows you to run the predictor as your own website and to call the model from other programs. Predictions are now saved in a database and graded after each fight. The release also improves how the model predicts the way a fight will end, and corrects the predictions for fighters making their UFC debut.
 
@@ -53,3 +57,7 @@ These changes protect the saved predictions and the data behind them. The model 
 ### Known Issues
 - No saved prediction has been graded on a real fight yet. The first will be on the January 16, 2027 card. The grading was tested on a copy with made-up results, including a draw, a cancelled fight, a late replacement and two debuts.
 - The betting odds are still more accurate than the model. On the same 1,789 fights, the odds picked 69.6% of winners and the model picked 67.0%. This was before the Matthieu Duclos correction above. The README, the model card and the first paper use 1,788 fights and 66.9%, since their tables were made before the Jean Silva correction as well.
+
+### Repository checks on December 28, 2026
+
+The [contributor guide](../CONTRIBUTING.md#what-belongs-in-git) lists the research outputs kept in Git and explains how to check staged files.
