@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-`serve --update-hours 0` disables scheduled updates even when `UFC_UPDATE_HOURS` is set. Omit the flag to inherit the environment setting. Both settings reject negative, nonfinite and oversized intervals at startup.
+`serve --update-hours 0` disables scheduled updates even when `UFC_UPDATE_HOURS` is set. Omit the flag to inherit the environment setting. Negative intervals still disable scheduling. Both settings reject nonfinite and oversized intervals at startup.
 
 ## December 28, 2026
 

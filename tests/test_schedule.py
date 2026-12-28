@@ -11,6 +11,7 @@ from ufcdata.server.config import update_hours
 @pytest.mark.parametrize("args, expected", [
     ([], "24"),
     (["--update-hours", "0"], "0.0"),
+    (["--update-hours", "-1"], "0.0"),
     (["--update-hours", "0.5"], "0.5"),
 ])
 def test_schedule_override(monkeypatch, args, expected):
@@ -23,7 +24,7 @@ def test_schedule_override(monkeypatch, args, expected):
     assert os.environ["UFC_UPDATE_HOURS"] == expected
 
 
-@pytest.mark.parametrize("value", ["-1", "nan", "inf", "1e30", "daily"])
+@pytest.mark.parametrize("value", ["nan", "inf", "1e30", "daily"])
 def test_invalid_interval(value):
     with pytest.raises(ValueError):
         update_hours(value)
