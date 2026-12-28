@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 470" role="img" aria-labelledby="t d">
+  <title id="t">How MMA Analytics works</title>
+  <desc id="d">An update builds fight tables for the API. A matchup request uses those tables to predict the winner and saves the prediction in SQLite.</desc>
+  <style>
+    svg { --bg:#fff; --box:#f6f8fa; --line:#afb8c1; --text:#1f2328; --soft:#59636e; --teal:#0f766e; --violet:#6d28d9 }
+    @media (prefers-color-scheme:dark) {
+      svg { --bg:#0d1117; --box:#161b22; --line:#4b535d; --text:#e6edf3; --soft:#9da7b1; --teal:#2dd4bf; --violet:#b196ff }
+    }
+    text { font: 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; fill:var(--soft); text-anchor:middle }
+    .label { font-size:15px; font-weight:700; letter-spacing:1.2px; text-anchor:start }
+    .name { font-size:19px; font-weight:600; fill:var(--text) }
+    .file { font:15px ui-monospace,Consolas,monospace }
+    .card { fill:var(--box); stroke:var(--line) }
+    path { stroke:var(--soft); stroke-width:2; fill:none; stroke-linejoin:round }
+    .teal { fill:var(--teal) }
+    .violet { fill:var(--violet) }
+  </style>
+  <rect width="1020" height="470" rx="16" fill="var(--bg)"/>
+  <text x="28" y="42" class="label teal">01   AFTER AN EVENT</text>
+  <g transform="translate(28 60)">
+    <rect class="card" width="284" height="118" rx="12"/>
+    <text x="142" y="33" class="name">Fight records</text>
+    <text x="142" y="61">Results, stats and opponents</text>
+    <text x="142" y="94" class="file teal">ufcdata/collect/</text>
+  </g>
+  <path transform="translate(320 119)" d="M0 0H39 M32 -6L39 0L32 6"/>
+  <g transform="translate(368 60)">
+    <rect class="card" width="284" height="118" rx="12"/>
+    <text x="142" y="33" class="name">Build features</text>
+    <text x="142" y="61">Use only earlier fights</text>
+    <text x="142" y="94" class="file teal">modeling/features.py</text>
+  </g>
+  <path transform="translate(660 119)" d="M0 0H39 M32 -6L39 0L32 6"/>
+  <g transform="translate(708 60)">
+    <rect class="card" width="284" height="118" rx="12"/>
+    <text x="142" y="33" class="name">Processed tables</text>
+    <text x="142" y="61">Save features and results</text>
+    <text x="142" y="94" class="file teal">data/processed/</text>
+  </g>
+  <text x="28" y="254" class="label violet">02   FOR EACH MATCHUP</text>
+  <g transform="translate(28 272)">
+    <rect class="card" width="284" height="118" rx="12"/>
+    <text x="142" y="33" class="name">Two fighters</text>
+    <text x="142" y="61">Send a matchup to the API</text>
+    <text x="142" y="94" class="file violet">POST /v1/predictions</text>
+  </g>
+  <path transform="translate(320 331)" d="M0 0H39 M32 -6L39 0L32 6"/>
+  <g transform="translate(368 272)">
+    <rect class="card" width="284" height="118" rx="12"/>
+    <text x="142" y="33" class="name">Version 3</text>
+    <text x="142" y="61">Estimate each win probability</text>
+    <text x="142" y="94" class="file violet">modeling/model.py</text>
+  </g>
+  <path transform="translate(660 331)" d="M0 0H39 M32 -6L39 0L32 6"/>
+  <g transform="translate(708 272)">
+    <rect class="card" width="284" height="118" rx="12"/>
+    <text x="142" y="33" class="name">Prediction</text>
+    <text x="142" y="61">Return factors and save a copy</text>
+    <text x="142" y="94" class="file violet">data/ufc.db</text>
+  </g>
+  <path d="M850 178V214H510V263 M504 256L510 263L516 256"/>
+  <text x="680" y="204">Load the saved tables</text>
+  <path d="M28 413H992" style="stroke:var(--line);stroke-width:1"/>
+  <text x="510" y="446">The static demo reads a snapshot in app/. Only the full server records API requests.</text>
+</svg>
