@@ -3,17 +3,17 @@
 This plan was written on December 26, 2026, before any of these models had been scored on 2023 to 2026. The original text is included at the bottom without changes. In summary, the plan was as follows:
 
 - **Data.** Fights from January 1, 2023 on. Each year is predicted by models refitted on earlier years only. No setting may change after this point.
-- **Baseline.** Version 3, the current model: a logistic regression with 63 inputs.
+- **Baseline.** Version 3, the current model: a logistic regression with 63 features.
 - **Seven finalists.** Version 3 plus one of the following, except the last, which is a model of its own:
   1. A style group for each fighter, with three groups
   2. The same with four groups
   3. The 22 style rates, with no grouping
-  4. The 16 numbers a network learns from each fighter's history
+  4. The 16-dimensional embedding that a network learns from each fighter's history
   5. Past results against opponents with a similar style
   6. A small correction from the network that keeps a state for every fighter
-  7. A small neural network that sees both fighters' inputs and style rates
+  7. A small neural network that sees both fighters' features and style rates
 - **Measure.** The average drop in log loss compared with Version 3, with a 95% interval from resampling event dates.
-- **Rule.** Replace Version 3 only if the gain is above zero after allowing for seven attempts. That means using a 99.29% interval.
+- **Rule.** Replace Version 3 only if the interval of the gain is above zero with a Bonferroni correction for seven comparisons, which is a 99.29% interval.
 - **Check.** The code must reproduce the forecasts for 2022 from the first stage.
 
 None of the seven models met the rule. The scores are in [final_scores.csv](final_scores.csv).

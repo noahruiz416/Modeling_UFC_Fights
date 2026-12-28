@@ -1,10 +1,10 @@
-"""Learned fighter vectors: 16 numbers per fighter, from a network that is never told who won.
+"""Learned fighter vectors: a 16-dimensional embedding per fighter, from a network that is never told who won.
 
 A recurrent network reads a fighter's last 12 UFC fights. From both fighters' vectors, their size and the format of the
 bout, it must predict each side's 13 strike and grappling rates in the next fight, how long it lasts and how it ends.
 
-The network is refitted for each test year on earlier fights. A fight that helped fit the network would get a vector
-that already knows too much, so training fights are encoded by networks that did not see that event.
+The network is refitted for each test year on earlier fights. Encoding a fight with a network that was
+fitted to it would leak its outcome, so training fights are encoded out of fold, by networks that did not see that event.
 """
 
 import numpy as np

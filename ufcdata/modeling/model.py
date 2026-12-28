@@ -1,7 +1,7 @@
 """Win and method predictions from the model_fights table.
 
-Win: logistic regression on a-minus-b differences with no intercept, so swapping the fighters
-(and the corners) exactly flips the answer. Method: multinomial regression on KO/TKO, submission or decision, given
+Win: L2-regularized logistic regression on a-minus-b differences with no intercept, so swapping the fighters
+(and the corners) turns p into exactly 1 - p. Method: multinomial regression on KO/TKO, submission or decision, given
 who wins, from how each fighter attacks and what each allows. Both are stored as plain numbers so the web app can run them without Python.
 """
 import warnings
@@ -47,7 +47,7 @@ METHOD_FEATURES = ([f"win_{f}" for f in METHOD_SIDE] + [f"lose_{f}" for f in MET
                    + ["limit", "womens", "five_rounds"])
 METHOD_C = 0.005
 TRAIN_FROM = "2005-01-01"
-HALF_LIFE_YEARS = 8  # older fights count for less
+HALF_LIFE_YEARS = 8  # exponential decay of the sample weights
 
 
 def method_inputs(df: pd.DataFrame, a_wins) -> pd.DataFrame:
@@ -100,7 +100,7 @@ def train(df: pd.DataFrame, as_of: pd.Timestamp | None = None, spec: dict = V3) 
 
 
 def predict(m: dict, df: pd.DataFrame) -> pd.DataFrame:
-    """Win chance for a, chance of each method for each fighter, chance of a decision, and what drove the pick."""
+    """P(a wins), the joint probability of each winner and method, P(decision), and the log-odds from each feature group."""
     X = df[columns(m["features"])].astype(float).fillna(0).to_numpy()
     parts = X * np.array(m["coef"])
     p = 1 / (1 + np.exp(-parts.sum(axis=1)))
@@ -112,14 +112,14 @@ def predict(m: dict, df: pd.DataFrame) -> pd.DataFrame:
         z /= z.sum(axis=1, keepdims=True)
         for i, name in enumerate(m["methods"]):
             out[f"{side}_{name}"] = prob * z[:, i]
-    out["distance"] = out.a_Decision + out.b_Decision  # chance the fight reaches the scorecards
+    out["distance"] = out.a_Decision + out.b_Decision  # probability that the fight reaches the scorecards
     for g, cols in m["groups"].items():
         out[f"why_{g}"] = parts[:, [m["features"].index(c) for c in cols]].sum(axis=1)
     return out
 
 
 def backtest(df: pd.DataFrame, first_year: int = 2019, spec: dict = V3) -> pd.DataFrame:
-    """Predict each year with a model that has only seen earlier years."""
+    """Walk-forward validation: predict each year with a model trained only on earlier years."""
     out = []
     for year in range(first_year, df.date.dt.year.max() + 1):
         test = df[df.date.dt.year == year]

@@ -4,7 +4,7 @@ Noah · Dec 26, 2026
 
 ## Abstract
 
-We forecast the winner of Ultimate Fighting Championship (UFC) bouts using information available before the fight. The model is a regularized logistic regression. Its inputs adjust each fighter’s record for the quality of the opponents faced, both inside the UFC and across other promotions.
+We forecast the winner of Ultimate Fighting Championship (UFC) bouts using information available before the fight. The model is an L2-regularized logistic regression. Its features adjust each fighter’s record for the quality of the opponents faced, both inside the UFC and across other promotions.
 
 Design choices were made on 2,868 fights from 2017 to 2022 and evaluated on 2,069 fights from 2023 to 2026. On the later fights, log loss fell from 0.6339 for our previous model to 0.6177, a gain of 0.0162 (95% interval 0.0078 to 0.0245). Accuracy rose from 64.7% to 66.3%, but the interval for that change includes zero.
 
@@ -30,31 +30,32 @@ This project has produced three models. Each one is named by its version number 
 
 | Version | What it is | What makes it different |
 | --- | --- | --- |
-| Version 1 (V.1) | The original project’s model. It uses CatBoost, a method that combines many small decision trees. | Eight inputs, including the fighters’ names. It was tested on a random split of past fights, so it was partly graded on fights from the same period it learned from. |
-| Version 2 (V.2) | A logistic regression, which adds up weighted inputs and converts the total to a probability. | Fighter names are removed. It uses 29 inputs built only from earlier UFC fights: record, striking, grappling, age, size and time off. It is tested only on later fights. |
-| Version 3 (V.3) | The same kind of logistic regression as Version 2. | It adds 34 inputs, for 63 in total. The new ones adjust for opponent strength, include fights outside the UFC, and record which fighter has the red corner. |
+| Version 1 (V.1) | The original project’s model, a gradient-boosted decision tree ensemble trained with CatBoost. | Eight features, including the fighters’ names. It was evaluated on a random split, so training and test fights came from the same period. This is temporal leakage. |
+| Version 2 (V.2) | An L2-regularized logistic regression on feature differences, without an intercept. | Fighter names are removed. It uses 29 features built only from earlier UFC fights: record, striking, grappling, age, size and time off. It is evaluated only on later fights. |
+| Version 3 (V.3) | The same kind of logistic regression as Version 2. | It adds 34 features, for 63 in total. The new ones adjust for opponent strength, include fights outside the UFC, and encode which fighter has the red corner. |
 
 This paper compares Version 3 with Version 2. Version 1 is described for context only.
 
 ### 1.2 Terms used throughout
 
-- Log loss scores a probability forecast, and lower is better. It punishes confident mistakes heavily. Always saying 50% scores 0.693.
-- Held-out fights are the 2023 to 2026 fights, which were not used to choose between models.
+- Log loss is the mean negative log-likelihood of the outcomes under the forecast. It is a proper scoring rule, and lower is better. It heavily penalizes a high probability on the wrong fighter. A constant 50% forecast scores 0.693.
+- Selection fights are the 2017 to 2022 fights, which were used to choose between models.
+- Held-out fights are the 2023 to 2026 fights, which were not used for that choice. Section 8 describes how they had been used before.
 - Elo-style rating is a single strength number that rises after a win and falls after a loss, by more when the result is a surprise.
 - Bradley-Terry rating is similar, but all fighters’ strengths are estimated together from everyone’s results.
-- XGBoost is a widely used method that builds many small decision trees, each correcting the errors of the ones before it.
-- Markov chain here means a simulator that moves a fight between positions, such as standing or being controlled, one short step at a time.
-- Standard error (SE) measures how much a result would vary by chance. A gain smaller than about two standard errors could easily be luck.
+- XGBoost is an implementation of gradient-boosted decision trees, where each tree is fitted to the gradient of the loss of the ones before it.
+- Markov chain here means a discrete-time simulator that moves a fight between positions, such as standing or being controlled, with probabilities that depend only on the current position and the two fighters.
+- Standard error (SE) is the estimated standard deviation of a result over repeated samples. A gain smaller than about two standard errors is not statistically significant at the 5% level.
 
 ## 2 Related work
 
 **Paired comparison.** The [Bradley-Terry model](https://doi.org/10.2307/2334029) (1952) gives each competitor a latent strength and models the win probability as a function of the difference. [Király and Qian](https://arxiv.org/abs/1701.08055) (2017) connect it to Elo ratings and to logistic regression with covariates. Our model belongs to this family.
 
-**Fight simulation.** [Holmes, McHale and Żychaluk](https://doi.org/10.1016/j.ijforecast.2022.01.007) (2023) estimate attacking and defending skills, then simulate the bout as a Markov chain. They report 61.77% accuracy on 327 fights, against 61.16% for bookmakers. Their logistic benchmark reached 47.71%, which they attribute to its lack of opponent adjustment. Our results are consistent with that explanation: a linear model given adjusted inputs was as good as our simulator. [Halverson et al.](https://arxiv.org/abs/2610.31787) (2026) fit hierarchical absorbing Markov chains to no-gi jiu-jitsu sequences.
+**Fight simulation.** [Holmes, McHale and Żychaluk](https://doi.org/10.1016/j.ijforecast.2022.01.007) (2023) estimate attacking and defending skills, then simulate the bout as a Markov chain. They report 61.77% accuracy on 327 fights, against 61.16% for bookmakers. Their logistic benchmark reached 47.71%, which they attribute to its lack of opponent adjustment. Our results are consistent with that explanation: a linear model given adjusted features was as good as our simulator. [Halverson et al.](https://arxiv.org/abs/2610.31787) (2026) fit hierarchical absorbing Markov chains to no-gi jiu-jitsu sequences.
 
-**Machine learning.** Yin (2024) compares five classifiers on UFC data. Logistic regression was the best single model at 63.99%, XGBoost reached 60.64%, and a majority vote reached 65.52%. [Lam](https://biblos.hec.ca/biblio/memoires/lam_cedric_m2025.pdf) (2025) reports 69.26% with XGBoost, but uses betting odds as an input. [Berthet](https://arxiv.org/abs/2312.11067) (2023) reports 80% using statistics from the fight in progress, which is a different problem.
+**Machine learning.** Yin (2024) compares five classifiers on UFC data. Logistic regression was the best single model at 63.99%, XGBoost reached 60.64%, and a majority vote reached 65.52%. [Lam](https://biblos.hec.ca/biblio/memoires/lam_cedric_m2025.pdf) (2025) reports 69.26% with XGBoost, but uses betting odds as an feature. [Berthet](https://arxiv.org/abs/2312.11067) (2023) reports 80% using statistics from the fight in progress, which is a different problem.
 
-Accuracies from different papers cannot be ranked against each other. The fights, years and permitted inputs all differ.
+Accuracies from different papers cannot be ranked against each other. The fights, years and permitted features all differ.
 
 ## 3 Data
 
@@ -72,7 +73,7 @@ Of the UFC fights, 8,890 have a winner. The win model trains on those from 2005 
 
 **Selection bias.** A fighter’s early opponents enter the data largely because someone in the network later reached the UFC. We therefore hide an outside card until the first person on it has reached the UFC or an affiliated competition.
 
-**Odds.** Prices are converted to probabilities and rescaled to sum to one, which removes the bookmaker’s margin. They are never a model input. No prices were available for April to August 2026.
+**Odds.** Prices are converted to probabilities and rescaled to sum to one, which removes the bookmaker’s margin. They are never a feature. No prices were available for April to August 2026.
 
 ## 4 Methods
 
@@ -84,7 +85,7 @@ Let x(a) and x(b) be the pre-fight features of fighters a and b, and let c hold 
 P(a \text{ beats } b) = \sigma\!\left( \beta^{\top}\left(x_a - x_b\right) + \gamma^{\top} c \right), \qquad \sigma(z) = \frac{1}{1 + e^{-z}}
 ```
 
-There is no intercept, so swapping the fighters turns p into exactly 1 − p. Coefficients minimize L2-penalized log loss (C = 0.01) on standardized inputs. A fight t years old has weight 0.5^(t/8). A feature missing for either fighter contributes zero.
+There is no intercept, so swapping the fighters turns p into exactly 1 − p. Coefficients minimize L2-penalized log loss (C = 0.01) on features scaled to unit variance. A fight t years old has weight 0.5^(t/8). A feature missing for either fighter contributes zero.
 
 The previous model, V.2, has the same form, with C = 0.005 and 29 features covering record, Elo-style ratings, striking, grappling, age, size and layoffs. The new model, V.3, adds 34 features for a total of 63. They fall into the five groups below.
 
@@ -118,7 +119,7 @@ The red corner usually goes to the higher-ranked fighter, so it carries some of 
 
 ### 4.6 The feature vector
 
-Each fighter is described by 60 numbers known before the fight. The model input for a fight is the 60 differences plus the three corner terms:
+Each fighter is described by 60 numbers known before the fight. The feature vector for a fight is the 60 differences plus the three corner terms:
 
 ```math
 z = \left( x_{a,1} - x_{b,1},\; \ldots,\; x_{a,60} - x_{b,60},\; c_1,\; c_2,\; c_3 \right) \in \mathbb{R}^{63}
@@ -153,14 +154,14 @@ As an example, these are six of the 63 entries for Ilia Topuria against Charles 
 ### 4.7 Alternatives tested
 
 - **Markov chain.** Fighters move between standing, control by a and control by b, with knockout and submission as absorbing states. Steps last ten seconds, and judges’ scoring weights are fitted to earlier years.
-- **XGBoost.** Trees are trained on the same inputs as V.3, and predictions are averaged over both fighter orderings.
+- **XGBoost.** Trees are trained on the same features as V.3, and predictions are averaged over both fighter orderings.
 - **Others.** We tested Bayesian skill models, style-matchup interactions, and situational variables such as short notice, altitude, travel and layoffs.
 
 ### 4.8 Evaluation
 
-For each test year, the model is refitted on fights before January 1 of that year. Features continue to update through the year. Choices between models used 2017 to 2022 only, and results for 2023 to 2026 are reported separately.
+Models are evaluated by walk-forward validation with an expanding window. For each test year, the model is refitted on fights before January 1 of that year. Features continue to update through the year. Choices between models used 2017 to 2022 only, and results for 2023 to 2026 are reported separately.
 
-The primary measure is log loss, which evaluates the stated probabilities as well as the picks:
+The primary measure is log loss, which evaluates the estimated probabilities and not only the picks:
 
 ```math
 L = -\frac{1}{n} \sum_{m=1}^{n} \left[ y_m \log p_m + (1 - y_m) \log (1 - p_m) \right]
@@ -182,7 +183,7 @@ V.3 had the lowest log loss in both periods.
 | V.2 + corner + adjusted statistics | 0.6405 | 62.7% | 0.6256 | 66.0% | 0.2179 |
 | V.2 + corner + skill gaps | 0.6400 | 63.0% | 0.6263 | 65.3% | 0.2183 |
 | V.2 + corner + all-promotion rating | 0.6359 | 62.6% | 0.6224 | 66.2% | 0.2166 |
-| XGBoost on V.3 inputs | 0.6391 | 63.0% | 0.6255 | 64.7% | 0.2179 |
+| XGBoost on V.3 features | 0.6391 | 63.0% | 0.6255 | 64.7% | 0.2179 |
 | V.3 without corner | 0.6360 | 62.9% | 0.6193 | 66.9% | 0.2151 |
 | **V.3** | **0.6306** | **63.5%** | **0.6177** | **66.3%** | **0.2145** |
 
@@ -190,7 +191,7 @@ V.3 had the lowest log loss in both periods.
 
 *Figure 1. Gain over V.2 by model. 2,069 held-out fights and 2,868 selection fights.*
 
-The held-out gain is about 70% of the gain in the selection period, which is the shrinkage one expects after choosing among many candidates. It was positive in each of the four held-out years, between 0.010 and 0.022.
+The held-out gain is about 70% of the gain in the selection period, which is the shrinkage one expects from selection bias after choosing among many candidates. It was positive in each of the four held-out years, between 0.010 and 0.022.
 
 Accuracy improved by 1.6 percentage points, with an interval of −0.1 to 3.4. The evidence for better probabilities is therefore stronger than the evidence for more correct picks.
 
@@ -198,7 +199,7 @@ The corner’s contribution is uncertain. Removing it from V.3 cost 0.0017 on he
 
 ### 5.2 Linear model against boosted trees
 
-Given identical inputs, V.3 beat XGBoost by 0.0078 on held-out fights (interval 0.0018 to 0.0139). With 6,400 to 7,900 noisy training fights and inputs already expressed as strength differences, the trees found no extra structure that carried forward.
+Given identical features, V.3 beat XGBoost by 0.0078 on held-out fights (interval 0.0018 to 0.0139). With 6,400 to 7,900 noisy training fights and features already expressed as strength differences, the trees found no extra structure that carried forward.
 
 ### 5.3 Experiments that did not help
 
@@ -214,7 +215,7 @@ These trials were scored on 2017 to 2022 against an intermediate model with a lo
 | Style-matchup terms | About 80 | Gain 0.0007 ± 0.0008 |
 | Situational variables | About 95 feature sets | No reliable gain |
 
-Values after ± are standard errors. The Markov chain’s value lay in its skill estimates: adding the simulation changed log loss by only 0.0007. We kept the ratings as features and dropped the simulator. The style-matchup result is not simply a lack of power for large effects, because strong effects planted in the data were detected.
+Values after ± are standard errors. The Markov chain’s value lay in its skill estimates: adding the simulation changed log loss by only 0.0007. We kept the ratings as features and dropped the simulator. The style-matchup result is not simply a lack of power for large effects, because strong synthetic effects injected into the data were detected.
 
 ### 5.4 Calibration
 
@@ -240,13 +241,13 @@ The model was least reliable where it disagreed most with the market. When the t
 
 We then asked whether V.3 adds anything to the odds. In a pooled logistic regression on both log-odds, V.3 has a coefficient of 0.33 (interval 0.15 to 0.52), which suggests that it holds some independent information. Used as a forecast, with weights refitted each year on earlier fights, the combination improved on raw odds by 0.0039 (interval −0.0001 to 0.0079). Against recalibrated odds the gain was 0.0025 (interval −0.0008 to 0.0057). Neither result is conclusive.
 
-Flat $10 paper bets on the side V.3 rated above the market lost 7.4% when placed on all 1,788 fights. Requiring a gap of 3 points returned −4.6% on 1,406 bets, and 5 points returned −0.5% on 1,160. Thresholds of 10 and 15 points returned +3.3% and +5.0% on 666 and 365 bets. Only the loss on all fights is distinguishable from chance.
+Flat $10 paper bets on the side V.3 rated above the market lost 7.4% when placed on all 1,788 fights. Requiring a gap of 3 points returned −4.6% on 1,406 bets, and 5 points returned −0.5% on 1,160. Thresholds of 10 and 15 points returned +3.3% and +5.0% on 666 and 365 bets. Only the loss on all fights is distinguishable from sampling error.
 
 ## 6 Interpreting the model
 
 ### 6.1 Every forecast is a sum
 
-The log-odds are linear in the inputs, so a forecast splits exactly into one term per feature:
+The log-odds are linear in the features, so a forecast splits exactly into one term per feature:
 
 ```math
 \log \frac{p}{1-p} = \sum_{j=1}^{63} \phi_j, \qquad \phi_j = \beta_j z_j
@@ -270,9 +271,9 @@ Some are easier to read in natural units, holding everything else equal:
 
 ### 6.3 Which groups matter
 
-Single coefficients can mislead when inputs overlap, so we also measure whole groups on held-out fights. The first measure is the average size of a group’s contribution. The second is the rise in log loss when its contributions are shuffled between fights. The third is the rise when the model is refitted without the group.
+Single coefficients can mislead when features are correlated, so we also measure whole groups on held-out fights. The first measure is the mean absolute contribution of a group, in log-odds. The second is permutation importance, the rise in log loss when its contributions are shuffled between fights. The third is an ablation, the rise when the model is refitted without the group.
 
-| Group | Mean absolute contribution | Loss when shuffled | Loss when refitted without it (SE) |
+| Group | Mean absolute contribution | Rise in log loss when permuted | Rise in log loss when ablated (SE) |
 | --- | --- | --- | --- |
 | Age | 0.253 | 0.0323 | 0.0114 (0.0026) |
 | Striking | 0.262 | 0.0266 | 0.0091 (0.0026) |
@@ -297,14 +298,14 @@ The same reading applies when the model is wrong. In June 2026 it gave Topuria 8
 
 ### 6.5 Limits of this reading
 
-- **Inputs overlap.** The two Bradley-Terry ratings correlate at 0.94, and raw and adjusted takedown rates also at 0.94. The 63 inputs carry roughly 27 independent dimensions, measured by the entropy of their correlation spectrum.
-- **Signs can flip.** UFC win rate has a coefficient of −0.13, yet used alone it is strongly positive (+0.34). The ratings already credit the wins, so the remainder plausibly corrects for records built against weaker opponents. Sixteen of the 63 coefficients differ in sign from the same input used alone.
+- **Features are collinear.** The two Bradley-Terry ratings correlate at 0.94, and raw and adjusted takedown rates also at 0.94. The 63 features carry roughly 27 independent dimensions, measured by the entropy of their correlation spectrum.
+- **Signs can flip.** UFC win rate has a coefficient of −0.13, yet used alone it is strongly positive (+0.34). The ratings already credit the wins, so the remainder plausibly corrects for records built against weaker opponents. Sixteen of the 63 coefficients differ in sign from the same feature used alone.
 - **Many are uncertain.** The 95% interval excludes zero for 27 of the 63. Penalized estimates are also biased toward zero.
 - **Coefficients are not causes.** They describe what predicts winning, given everything else in the vector.
 
 ## 7 Robustness
 
-We looked for ways the gain could be an artifact of leakage, chance or an unrepresentative period.
+We looked for ways the gain could be an artifact of leakage, sampling error or an unrepresentative period.
 
 | Check | Result |
 | --- | --- |
@@ -321,7 +322,7 @@ The gain also holds for inexperienced fighters. In held-out fights with a UFC de
 
 ## 8 Discussion and limitations
 
-Improving the inputs had a larger effect than using a more flexible model. Every feature set that accounted for opponent quality helped, while changing the model class did not. The all-promotion rating helped most, plausibly because UFC records alone are short and outside results fill the gap.
+Improving the features had a larger effect than using a more flexible model. Every feature set that accounted for opponent quality helped, while changing the model class did not. The all-promotion rating helped most, plausibly because UFC records alone are short and outside results fill the gap.
 
 The odds remain more accurate. They can reflect injuries, training-camp news, weigh-ins and other bettors’ judgment, none of which our data contain. We did not test which of these explains the gap.
 

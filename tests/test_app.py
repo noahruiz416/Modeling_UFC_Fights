@@ -1,4 +1,4 @@
-"""Runs the script in app/index.html under node with a stand-in for the page."""
+"""Runs the script in app/index.html under node with a stub of the DOM."""
 import json
 import shutil
 import subprocess

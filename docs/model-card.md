@@ -1,6 +1,6 @@
 # Model card for UFC Fight Prediction Model, Version 3
 
-This project has had three models. **Version 1** is the original: a CatBoost model (many small decision trees combined) with 8 inputs, including the fighters' names. **Version 2** is a logistic regression, which adds up weighted inputs and converts the total to a probability. It drops the names and uses 29 inputs built only from earlier UFC fights. **Version 3** is the same kind of model with 34 more inputs, 63 in total. The new ones adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner. This card describes Version 3.
+This project has had three models. **Version 1** is the original: a CatBoost model (gradient-boosted decision trees) with 8 features, including the fighters' names. **Version 2** is an L2-regularized logistic regression on the differences between the two fighters' features, without an intercept. It drops the names and uses 29 features built only from earlier UFC fights. **Version 3** is the same kind of model with 34 more features, 63 in total. The new ones adjust for the strength of past opponents, include fights outside the UFC, and encode who has the red corner. This card describes Version 3.
 
 Sections and prompts from the [model cards paper](https://arxiv.org/abs/1810.03993), version 2.
 
@@ -29,15 +29,15 @@ Jump to section:
   - Logistic Regression
 
 - Information about training algorithms, parameters, fairness constraints or other applied approaches, and features:
-  - The model takes in 63 inputs. 60 of them are the difference between the two fighters and 3 are for the red corner
-  - It keeps the 29 inputs from Version 2, which cover record, quality of opponents, striking, grappling, age, reach, height, stance, knockout losses and time off
-  - The new inputs are stats adjusted for each opponent, a career rating that includes other promotions, the record before the UFC and the red corner
-  - Each input has one weight, and the weighted inputs are added together to make the prediction. Because of this, every prediction can be broken down into the exact contribution of each input
-  - If you swap the two fighters and their corners, the percentages swap as well
-  - A second model predicts how the fight ends: knockout, submission or decision. It looks at what each fighter does (strikes, knockdowns, takedowns, control, submissions and finishes) and what each one allows, adjusted for opponents. Its two decision chances add up to the chance that the fight goes the distance
+  - The model has 63 features. 60 of them are differences between the two fighters and 3 encode the red corner. The features are scaled by their standard deviation, the inverse L2 regularization strength is C = 0.01, and there is no intercept
+  - It keeps the 29 features from Version 2, which cover record, quality of opponents, striking, grappling, age, reach, height, stance, knockout losses and time off
+  - The new features are stats adjusted for each opponent, a career rating that includes other promotions, the record before the UFC and the red corner
+  - The model is linear in the log-odds, so every prediction can be broken down into the exact contribution of each feature (its coefficient times its value)
+  - The model is antisymmetric: swapping the two fighters and their corners turns a probability p into exactly 1 − p
+  - A second model, a multinomial logistic regression, predicts how the fight ends given who wins: knockout, submission or decision. Its features are what each fighter does (strikes, knockdowns, takedowns, control, submissions and finishes) and what each one allows, adjusted for opponents. Multiplying by the win probability gives six joint probabilities, and the two for a decision add up to the probability that the fight goes the distance
 
 - Paper or other resource for more information:
-  - [First paper](paper.md), which lists all 63 inputs and their weights
+  - [First paper](paper.md), which lists all 63 features and their coefficients
   - [Second paper](paper-styles.md), which tests fighter archetypes and neural networks against this model
   - Code: [ufcdata/modeling/model.py](../ufcdata/modeling/model.py) and [ufcdata/modeling/ratings.py](../ufcdata/modeling/ratings.py)
   - Original model card: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model/blob/main/Docs/Model_Card.md
@@ -49,7 +49,7 @@ Jump to section:
 
 ### Primary intended uses
 - Allow fight fans to predict UFC fights, ideally for fighters that have at least 3 fights in the UFC
-- Aid in the understanding of the inputs that predict a fighter winning
+- Aid in the understanding of the features that predict a fighter winning. The coefficients are associations and not causal effects
 
 ### Primary intended users
 - UFC Fight Fans
@@ -62,7 +62,7 @@ Jump to section:
 
 ### Relevant factors
 - The final model was trained on 8,452 fights, from January 2005 to December 12, 2026
-- Recent fights count more. The weight of a fight is cut in half every 8 years
+- Recent fights count more. Sample weights decay exponentially with a half-life of 8 years
 - Records and ratings use a fighter's full history, including fights before 2005
 
 ## Metrics
@@ -70,13 +70,13 @@ Jump to section:
 - Log Loss
 
 ### Model performance measures
-- The main metric is log loss, which scores a probability and is better when lower. It penalizes a model for being confident and wrong. Always saying 50% scores 0.693
+- The main metric is log loss, a proper scoring rule for probabilities where lower is better. It heavily penalizes a high probability on the wrong fighter. A constant 50% forecast scores 0.693
 - Accuracy, the share of winners picked, is reported since it is easy to understand
-- Version 1 used the F1 score, which only looks at the picks and ignores how confident they were
+- Version 1 used the F1 score, which only evaluates the predicted class and ignores the probability
 
 ### Approaches to uncertainty and variability
-- To test the model, each year was predicted by a model that was only trained on earlier years
-- The inputs and settings were picked based on 2017 to 2022, so the results below are from 2023 and on
+- The model is evaluated by walk-forward validation: each year was predicted by a model that was only trained on earlier years
+- The features and hyperparameters were selected on 2017 to 2022, so the results below are from the holdout period, 2023 and on. Earlier versions had already been evaluated on that period, so it is not a fully independent test
 
 ## Training Data
 
@@ -86,9 +86,9 @@ Jump to section:
 
 ### Preprocessing
 - Before March 21, 2010 the source always lists the winner first, so the order of the fighters is randomized
-- If one fighter is missing their age, height or reach, it is removed for both fighters. Otherwise the missing value itself predicts who loses
+- If one fighter is missing their age, height or reach, it is removed for both fighters. Otherwise the missingness itself predicts who loses, which is a form of target leakage
 - Draws and no contests are not used to train the model
-- Every input only uses fights from before the date of the fight, so the model never sees the result it is asked to predict
+- Every feature only uses fights from before the date of the fight, which prevents target leakage
 
 ## Quantitative analyses
 
@@ -114,9 +114,11 @@ On December 26, 2026 I corrected one past fight that was credited to the wrong J
 - Both fighters have fought in the UFC before: .671 accuracy
 - At least one fighter is making their debut: .631 accuracy
 
-### Results by confidence:
+### Calibration:
 
-| Model gave its pick | Pick actually won | Fights |
+The holdout fights are grouped by the probability that the model gave its predicted winner.
+
+| Mean predicted probability | Observed win rate | Fights |
 |---|---|---|
 | 52% | 54% | 365 |
 | 57% | 59% | 382 |
@@ -136,7 +138,7 @@ On December 26, 2026 I corrected one past fight that was credited to the wrong J
 
 ## Caveats and recommendations
 - The model does not know about injuries, short notice changes, missed weight or training camps
-- I designed the inputs after the test fights had already happened. Because of this the first real test will be the card on January 16, 2027
+- I designed the features after the holdout fights had already happened. Because of this the first prospective test will be the card on January 16, 2027
 - When the model and the betting odds are 15 points or more apart, the odds have been more accurate
-- The model does not use the type of fighter as an input. I tested fighter archetypes and neural networks, and neither improved the predictions
+- The model does not use the archetype of a fighter as a feature. I tested fighter archetypes and neural networks, and neither improved the predictions
 - ESPN is missing records for some older fighters, so their record before the UFC is left blank

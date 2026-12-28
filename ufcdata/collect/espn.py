@@ -233,7 +233,7 @@ def decimal(ml):
 
 
 def market(t: dict) -> pd.DataFrame:
-    """Red's chance according to the bookmaker, with the bookmaker's margin taken out."""
+    """Red's implied probability from the odds, normalized to remove the bookmaker's margin."""
     o = t["odds"].copy()
     r, b = implied(o.red_ml), implied(o.blue_ml)
     o["p_red"], o["red_dec"], o["blue_dec"] = r / (r + b), decimal(o.red_ml), decimal(o.blue_ml)

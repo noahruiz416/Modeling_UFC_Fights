@@ -309,7 +309,7 @@ class Current:
         self.pre = pre_ufc(bouts)
 
     def of(self, fid: str, ufc_fights: int, day: pd.Timestamp | None = None) -> pd.DataFrame:
-        """day: when the fighter is judged. Only a day long past makes a difference, and only for retired fighters."""
+        """day: the date the fighter is rated as of. Only a day long past makes a difference, and only for retired fighters."""
         past = day is not None and self.form is not None and fid in self.form.index and self.today - day > pd.Timedelta(days=365)
         r = (self.form if past else self.table).reindex([fid])
         r[PM + SK + SIDES] = r[PM + SK + SIDES].fillna(0)  # no UFC fights yet: an average fighter

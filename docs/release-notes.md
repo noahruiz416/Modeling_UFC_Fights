@@ -13,14 +13,14 @@ This release allows you to run the predictor as your own website and to call the
 
 ### New Features
 - An API that other programs can use to request a prediction. It returns each fighter's chance of winning, the ways the fight could end and the reasons for the prediction. Examples can be found in the [API Guide](api.md)
-- A database, stored in `data/ufc.db`, which saves predictions, your picks, the weights of each model and the rating of each fighter over time. Predictions are never edited, and only the last one made before a fight is counted
+- A database, stored in `data/ufc.db`, which saves predictions, your picks, the coefficients of each model and the rating of each fighter over time. Predictions are never edited, and only the last one made before a fight is counted
 - A website with pages for predictions, upcoming cards, saved predictions, the record so far and the history of each fighter
 - Automatic updates. If the server is started with `--update-hours 24`, it will get new results, retrain the model and grade past predictions once a day
 
 ### Model Changes
-The model for how a fight ends now looks separately at what a fighter does and what they allow their opponents to do. I tested it on 2,065 fights from 2023 to 2026, using log loss, an error score where lower is better. Over the six ways a fight can end, the log loss went from 1.566 to 1.550, although there was almost no gain on the 2026 fights.
+The model for how a fight ends now looks separately at what a fighter does and what they allow their opponents to do. I tested it on 2,065 fights from 2023 to 2026, using multiclass log loss, where lower is better. Over the six ways a fight can end, the log loss went from 1.566 to 1.550, although there was almost no gain on the 2026 fights.
 
-The model for who wins is still Version 3, a weighted sum of 63 inputs. Around 140 changes were tested, and none of them was clearly better.
+The model for who wins is still Version 3, a logistic regression with 63 features. Around 140 changes were tested, and none of them was clearly better.
 
 ### Bug Fixes
 - Fighters making their UFC debut were missing much of their record outside the UFC, and in many cases their age, height and reach. For the 23 upcoming fights that include a fighter with no UFC fights, the predictions changed by 5 points on average and the predicted winner changed in 3
@@ -44,12 +44,12 @@ python -m ufcdata serve --update-hours 24   #go to http://localhost:8000
 
 ### Update on December 27, 2026
 - Retired fighters are now rated on their form shortly after their last UFC fight. Previously their ratings continued to decrease every year. For example, Khabib Nurmagomedov's chance against Justin Gaethje went from 63% to 86%
-- This only applies to fighters who are not booked. I tested the same change on 85 real fights in which a fighter returned after around three years or more, and it did not improve the predictions. The log loss was 0.644 with the older ratings and 0.631 with the current ones, a difference that is within chance. For this reason, a returning fighter is still judged as of today
+- This only applies to fighters who are not booked. I tested the same change on 85 real fights in which a fighter returned after around three years or more, and it did not improve the predictions. The log loss was 0.644 with the older ratings and 0.631 with the current ones, a difference that is within sampling error. For this reason, a returning fighter is still rated as of today
 - A scheduled fight requested by name now includes the corner, number of rounds and date of the card
 - The Docker files have been tested, including a restart with saved data
 
 ### Reliability Update on December 27, 2026
-These changes protect the saved predictions and the data behind them. The model inputs, settings and method are the same.
+These changes protect the saved predictions and the data behind them. The model features, hyperparameters and method are the same.
 - The ledger now closes at the first fight of a card. ESPN sometimes gives a card the time of its main fights, which happened on 3 of 212 UFC cards since 2022. For UFC 287 the difference was four hours, so a prediction could have been added after the card had started
 - A card is also closed once ESPN reports that one of its fights is under way or finished, and it stays closed if ESPN later gives it a new time on the same day. The update stops if the clock of the computer is more than two minutes slow
 - If ESPN does not name a winner, the result is now checked against the UFC data before it is saved. ESPN still has no winner for one decision from February 2026, and a saved result is never changed
@@ -59,7 +59,7 @@ These changes protect the saved predictions and the data behind them. The model 
 - Every page of the website now has its own title, and the Predict page has a heading for screen readers
 
 ### Known Issues
-- No saved prediction has been graded on a real fight yet. The first will be on the January 16, 2027 card. The grading was tested on a copy with made-up results, including a draw, a cancelled fight, a late replacement and two debuts.
+- No saved prediction has been graded on a real fight yet. The first will be on the January 16, 2027 card. The grading was tested on a copy with synthetic results, including a draw, a cancelled fight, a late replacement and two debuts.
 - The betting odds are still more accurate than the model. On the same 1,789 fights, the odds picked 69.6% of winners and the model picked 67.0%. This was before the Matthieu Duclos correction above. The README, the model card and the first paper use 1,788 fights and 66.9%, since their tables were made before the Jean Silva correction as well.
 
 ### Repository checks on December 28, 2026

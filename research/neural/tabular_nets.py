@@ -1,4 +1,4 @@
-"""Networks that see the same inputs as Version 3. Each one computes f(fight) - f(fight with the fighters swapped), so a
+"""Networks with the same features as Version 3. Each one computes f(fight) - f(fight with the fighters swapped), so a
 swap gives exactly the opposite log-odds. All seeds are trained side by side: every weight has a leading seed axis.
 
 predict(arch, params, Z, y, yr, dates, train_idx, test_idx, weights, seeds) -> log-odds for the test rows
