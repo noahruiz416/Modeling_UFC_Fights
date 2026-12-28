@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+The snapshot now explains how to start a local server when opened directly and keeps matchup controls disabled until data loads. Fighter numbers identify the two search fields. Colors follow the assigned corner when you swap fighters, and a message explains how to restore the pick form. The finish breakdown explains why rounded percentages may not total 100%.
+
 Predictions still load when live results are unavailable. Adjusting rounds, weight or corners keeps an unsaved pick for the current fight. Swapping the fighters back restores the pick form in card order.
 
 `serve --update-hours 0` disables scheduled updates even when `UFC_UPDATE_HOURS` is set. Omit the flag to inherit the environment setting. Negative intervals still disable scheduling. Both settings reject nonfinite and oversized intervals at startup.
