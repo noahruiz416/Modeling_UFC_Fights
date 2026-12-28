@@ -15,8 +15,10 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import db, service, store
-from .clean import WEIGHT_LIMITS
+from .. import store
+from ..collect.clean import WEIGHT_LIMITS
+from ..tracking import db
+from . import service
 
 WEB = Path(__file__).parent / "web"
 OPEN = ("/", "/v1/health", "/docs", "/openapi.json", "/favicon.ico")  # these work without a key

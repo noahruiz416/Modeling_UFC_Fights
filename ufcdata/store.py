@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import clean, espn, features, model, ratings, redblue, source
+from .collect import clean, espn, source
+from .modeling import features, model, ratings, redblue
 
 DATA_DIR = Path(os.environ.get("UFC_DATA_DIR", "data"))
 TABLES = ["events", "fighters", "fights", "rounds", "fighter_fights", "judge_scores",

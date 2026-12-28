@@ -2,13 +2,17 @@
 
 ## December 28, 2026
 
+The code in `ufcdata` is now grouped into `collect`, `modeling`, `tracking` and `server`. The commands, the API and the predictions did not change. However, imports in your own scripts need the new names, for example `from ufcdata.modeling import model` instead of `from ufcdata import model`. The API is now at `ufcdata.server.api:app`.
+
+The web app in `app/` now saves your picks only in the browser. Support for the storage of a Claude artifact was removed, so picks saved there do not carry over.
+
 The [contributor guide](../.github/CONTRIBUTING.md) explains how to run tests without downloading fight records. Pull requests now include a test workflow that checks whether the tests changed the prediction ledger.
 
 ## December 26, 2026
 This release allows you to run the predictor as your own website and to call the model from other programs. Predictions are now saved in a database and graded after each fight. The release also improves how the model predicts the way a fight will end, and corrects the predictions for fighters making their UFC debut.
 
 ### New Features
-- An API that other programs can use to request a prediction. It returns each fighter's chance of winning, the ways the fight could end and the reasons for the prediction. Examples can be found in the [API Guide](API.md)
+- An API that other programs can use to request a prediction. It returns each fighter's chance of winning, the ways the fight could end and the reasons for the prediction. Examples can be found in the [API Guide](api.md)
 - A database, stored in `data/ufc.db`, which saves predictions, your picks, the weights of each model and the rating of each fighter over time. Predictions are never edited, and only the last one made before a fight is counted
 - A website with pages for predictions, upcoming cards, saved predictions, the record so far and the history of each fighter
 - Automatic updates. If the server is started with `--update-hours 24`, it will get new results, retrain the model and grade past predictions once a day

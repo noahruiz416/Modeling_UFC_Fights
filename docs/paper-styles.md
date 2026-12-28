@@ -16,7 +16,7 @@ The networks also behaved much like the simpler model. A weighted sum of the sam
 
 “Styles make fights” is a common saying in combat sports. If the data can capture this effect, two fighters of equal ability should not always be evenly matched. For example, a wrestler may do well against one kind of striker and poorly against another.
 
-Our [first paper](Paper.md) built a model that rates each fighter and compares the ratings. That model has no information about what type of fighter each one is. This paper asks three questions:
+Our [first paper](paper.md) built a model that rates each fighter and compares the ratings. That model has no information about what type of fighter each one is. This paper asks three questions:
 
 1. If we add up a fighter’s statistics across their career, do they fall into a common group with other fighters, and does that group match their reputation?
 2. Does knowing each fighter’s group improve the forecast of who wins?
@@ -393,7 +393,7 @@ We therefore keep Version 3 as the forecasting model. The archetypes remain usef
 
 ## Reproducibility
 
-The code is in the [modeling\_ufc\_fights repository](https://github.com/noahruiz416/modeling_ufc_fights/tree/claude/ufc-model-redux), on the branch `claude/ufc-model-redux`:
+The code is in the [mma-analytics repository](https://github.com/noahruiz416/mma-analytics):
 
 - `research/archetypes` finds the six archetypes, checks them against reputations and tests them as inputs. It lists the placement of all 1,289 fighters and all 41 reputations.
 - `research/neural` has the earlier style groups, the similar-opponent model and the networks. It also holds the test plan as it was written before the final scoring, and the scores of all 172 configurations.
@@ -407,4 +407,4 @@ The experiments were run and this paper was drafted with Claude, an AI system.
 3. Jain, S. and Wallace, B. C. (2019). [Attention is not explanation](https://arxiv.org/abs/1902.10186). arXiv:1902.10186. *On why attention weights should not be read as reasons.*
 4. Rossi, E., Chamberlain, B., Frasca, F. et al. (2020). [Temporal graph networks for deep learning on dynamic graphs](https://arxiv.org/abs/2006.10637). arXiv:2006.10637. *Our fighter-state network is a small version of this idea.*
 5. Rudin, C. (2019). [Stop explaining black box machine learning models for high stakes decisions and use interpretable models instead](https://arxiv.org/abs/1811.10154). arXiv:1811.10154.
-6. The first paper in this project: [Predicting UFC fights with opponent-adjusted ratings](Paper.md) (2026).
+6. The first paper in this project: [Predicting UFC fights with opponent-adjusted ratings](paper.md) (2026).

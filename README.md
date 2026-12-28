@@ -1,4 +1,4 @@
-# Modeling_UFC_Fights
+# MMA Analytics
 A redux of my original UFC fight prediction project: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model
 
 # Summary
@@ -17,7 +17,7 @@ The project has had three models. The rest of this repository refers to them by 
 | Version 2 | A logistic regression, which adds up weighted inputs and converts the total to a probability. | Names are removed. It has 29 inputs built only from earlier UFC fights, and it is tested only on later fights. | 64.7% |
 | Version 3 | The same kind of logistic regression as Version 2. This is the current model. | It adds 34 inputs, for 63 in total. The new ones adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner. | 66.3% |
 
-Version 1 reported 71% accuracy, which is higher than the later versions. However, that number was inflated by problems in the data. On 2,259 fights that none of the models had seen, Version 1 picked 56.1% of winners, Version 2 picked 64.0% and Version 3 picked 65.9%. The [model comparison](Docs/Model_Comparison.md) explains these problems in detail.
+Version 1 reported 71% accuracy, which is higher than the later versions. However, that number was inflated by problems in the data. On 2,259 fights that none of the models had seen, Version 1 picked 56.1% of winners, Version 2 picked 64.0% and Version 3 picked 65.9%. The [model comparison](docs/model-comparison.md) explains these problems in detail.
 
 # What the Model Looks At
  - Fighter record and the quality of past opponents
@@ -52,7 +52,7 @@ The second command should be run again after each UFC event and takes around 3 m
 curl localhost:8000/v1/predictions -H 'Content-Type: application/json' \
   -d '{"a": "Khabib Nurmagomedov", "b": "Alex Pereira"}'
 ```
-This returns the chance of each fighter winning, the ways the fight could end and the reasons for the prediction. Each prediction is also saved in a small database at `data/ufc.db` and graded after the fight. For more information see the [API Guide](Docs/API.md).
+This returns the chance of each fighter winning, the ways the fight could end and the reasons for the prediction. Each prediction is also saved in a small database at `data/ufc.db` and graded after the fight. For more information see the [API Guide](docs/api.md).
 
 ## How the Update Works
 Each time `python -m ufcdata update` is run, it will:
@@ -65,25 +65,31 @@ Each time `python -m ufcdata update` is run, it will:
 Predictions are saved in `ledger/predictions.csv`. The update only adds lines to this file and stops once a card has started, so a prediction cannot change after the fact.
 
 ## How to Run Your Own Experiment
-Add an entry to `EXPERIMENTS` in [ufcdata/experiments.py](ufcdata/experiments.py) and run `python -m ufcdata experiments`. Every experiment predicts each year using only earlier years. I recommend choosing the best one based on 2017 to 2022, and then using 2023 and later to check it.
+Add an entry to `EXPERIMENTS` in [ufcdata/modeling/experiments.py](ufcdata/modeling/experiments.py) and run `python -m ufcdata experiments`. Every experiment predicts each year using only earlier years. I recommend choosing the best one based on 2017 to 2022, and then using 2023 and later to check it.
 
 # Resource Guide
 Below is what you will find in each folder of this repository.
 
-### Docs
-- [Model Card](Docs/Model_Card.md): how the current model was trained and how well it performs
-- [Model Comparison](Docs/Model_Comparison.md): all three versions on the same fights
-- [User Guide](Docs/UserGuide.md): how to use the web app
-- [API Guide](Docs/API.md): how to call the model from other programs, what gets saved, and how to host it
-- [Release Notes](Docs/Release_Notes.md): what changed and what to know before upgrading
-- [First paper](Docs/Paper.md): how Version 3 was built, what worked, and how to read its weights
-- [Second paper](Docs/Paper_Styles.md): fighter archetypes, neural networks and the reasons for keeping the simpler model
+### docs
+- [Model Card](docs/model-card.md): how the current model was trained and how well it performs
+- [Model Comparison](docs/model-comparison.md): all three versions on the same fights
+- [User Guide](docs/user-guide.md): how to use the web app
+- [API Guide](docs/api.md): how to call the model from other programs, what gets saved, and how to host it
+- [Maintenance](docs/maintenance.md): what to do after each event, and why some figures differ between runs
+- [Release Notes](docs/release-notes.md): what changed and what to know before upgrading
+- [First paper](docs/paper.md): how Version 3 was built, what worked, and how to read its weights
+- [Second paper](docs/paper-styles.md): fighter archetypes, neural networks and the reasons for keeping the simpler model
 
 ### app
-A version of the web app that needs no server. To try it, run `python -m http.server 8080 -d app`. The full version is in `ufcdata/web`.
+A version of the web app that needs no server. To try it, run `python -m http.server 8080 -d app`. The full version is in `ufcdata/server/web`.
 
 ### ufcdata
-The code that collects the data, cleans it, builds the inputs, trains the model, runs the experiments, and serves the website and API.
+The code that collects the data, trains the model and serves the website and API.
+- [collect](ufcdata/collect): downloads fights, cards and odds, and cleans them
+- [modeling](ufcdata/modeling): the inputs, the ratings, the model, the archetypes and the experiments
+- [tracking](ufcdata/tracking): the ledger, the prediction database and how predictions are graded
+- [server](ufcdata/server): the API and the website
+- `store.py`, `update.py` and `export.py`: the steps that connect these parts
 
 ### research
 [research/archetypes](research/archetypes) and [research/neural](research/neural) contain the code used in the second paper.
@@ -128,7 +134,6 @@ In `model_fights`, the columns that start with `target_` are the outcomes and sh
 - https://doi.org/10.1016/j.ijforecast.2022.01.007 (Holmes, McHale and Żychaluk, for the idea behind the skill ratings)
 - https://agentmma.com, https://fightiq.net and https://www.ufcalendar.com (records of other apps)
 - https://scikit-learn.org and https://pytorch.org (modeling tools)
-
 
 ## Contributing and reuse
 

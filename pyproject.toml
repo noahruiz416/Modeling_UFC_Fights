@@ -14,10 +14,11 @@ dev = ["pytest", "httpx", "xgboost"]
 research = ["torch", "xgboost"]
 
 [tool.setuptools]
-packages = ["ufcdata"]
+packages = ["ufcdata", "ufcdata.collect", "ufcdata.modeling", "ufcdata.server", "ufcdata.tracking"]
 
 [tool.setuptools.package-data]
-ufcdata = ["archetypes.json", "web/*"]
+"ufcdata.modeling" = ["archetypes.json"]
+"ufcdata.server" = ["web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import espn, store
+from .. import store
+from ..collect import espn
 
 SCHEMA = """
 CREATE TABLE models (
@@ -167,7 +168,8 @@ def add_ratings(c, rows: list[tuple], day: str) -> int:
 
 def sync(st, kinds: dict) -> dict:
     """Bring the database up to date with the results, card predictions, model and ratings in `st`."""
-    from . import archetypes, ledger
+    from ..modeling import archetypes
+    from . import ledger
     known = st.espn["athletes"].dropna(subset="fighter_id") if st.espn else None
     ids = dict(zip(known.espn_id, known.fighter_id)) if known is not None else {}
     rows = []

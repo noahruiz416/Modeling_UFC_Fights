@@ -1,7 +1,7 @@
 """Fighter archetypes: which of six groups a fighter's career statistics are closest to.
 
 The groups come from k-means on the career rates of fighters with at least five UFC fights. The centers are saved in
-archetypes.json so that names stay put when new fights arrive. Run `python -m ufcdata.archetypes` to fit them again.
+archetypes.json so that names stay put when new fights arrive. Run `python -m ufcdata.modeling.archetypes` to fit them again.
 Archetypes describe a fighter. They are not used in the predictions, because they did not improve them.
 """
 import json
@@ -105,7 +105,7 @@ def describe(table: pd.DataFrame) -> dict:
 
 
 def refit() -> Groups:
-    from . import store
+    from .. import store
     f = fights(pd.read_parquet(store.DATA_DIR / "processed" / "fighter_fights.parquet"))
     g = Groups.fit(careers(f).to_numpy(), f[TOTALS].mean().to_numpy())
     # Put the groups in the order of NAMES by the habit each is known for

@@ -12,7 +12,8 @@ from sklearn.metrics import adjusted_rand_score
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent.parent))
-from ufcdata import archetypes as a, store  # noqa: E402
+from ufcdata import store  # noqa: E402
+from ufcdata.modeling import archetypes as a  # noqa: E402
 
 # What each fighter is known for. Placements of the starred fighters had been seen before the claims were written
 REPUTATIONS = {

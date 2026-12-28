@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>UFC fight predictor</title>
-<meta name="claude:search" content="A UFC fight predictor and betting experiment. Pick any two fighters to see each one's chance of winning, how the fight is likely to end and what drives the pick. Compares the model with betting odds and other prediction apps, and tracks your own picks and paper bets. Red corner against blue corner, split at the win probability. Similar to an MMA matchup calculator or tale of the tape.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -337,18 +336,8 @@ function drawExp(){
 }
 function route(){const v=['picks','scores','experiments'].find(x=>location.hash==='#'+x)||'fights';for(const x of document.querySelectorAll('.view'))x.hidden=x.id!==v;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v==='scores'){drawCal();drawBank()}}
 async function openStore(){
-  const local={all:async()=>JSON.parse(localStorage.getItem('ufc-picks')||'{}'),set:async(id,d)=>{const x=await local.all();x[id]=d;localStorage.setItem('ufc-picks',JSON.stringify(x))},del:async id=>{const x=await local.all();delete x[id];localStorage.setItem('ufc-picks',JSON.stringify(x))}};
-  store={set:async()=>{throw 0},del:async()=>{throw 0}};
-  if(!window.claude?.use){store=local;mine=await local.all().catch(()=>({}));$('where').textContent='Saved in this browser. Paper bets only.'}
-  else{
-    $('where').textContent='Loading your picks.';
-    const late=setTimeout(()=>{$('where').textContent='Your picks are taking a while to load.'},10000);
-    try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=db&&user&&await user.id();if(!id)throw 0;
-      const col='data/users/'+id,got={};for(const d of (await db.collection(col).get()).docs)got[d.id]=d.data();
-      mine=got;store={set:(k,d)=>db.doc(col+'/'+k).set(d),del:k=>db.doc(col+'/'+k).delete()};$('where').textContent='Only you can see these. Paper bets only.'
-    }catch(x){$('where').textContent='Saving is not available here, so picks cannot be kept. Sign in and reload to try again.'}
-    clearTimeout(late);
-  }
+  store={all:async()=>JSON.parse(localStorage.getItem('ufc-picks')||'{}'),set:async(id,d)=>{const x=await store.all();x[id]=d;localStorage.setItem('ufc-picks',JSON.stringify(x))},del:async id=>{const x=await store.all();delete x[id];localStorage.setItem('ufc-picks',JSON.stringify(x))}};
+  mine=await store.all().catch(()=>({}));$('where').textContent='Saved in this browser. Paper bets only.';
   drawCards();drawPicks();drawLive();if(document.activeElement?.closest('#mine')===null||!document.activeElement)draw();
 }
 function drawCal(){
@@ -378,7 +367,7 @@ $('bouts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('past').addEventListener('input',()=>{shown=12;drawLog()});$('more').addEventListener('click',()=>{shown+=25;drawLog()});
 const calSize=new ResizeObserver(()=>{drawCal();drawBank()});calSize.observe($('cal'));
 
-async function start(saved){
+async function start(){
   try{
     let fs;[[M],fs,C,R,X,[K],L]=await Promise.all([load('model.json'),load('fighters.json',n=>{if(!M||!F)$('say').textContent=`Fetching fighters, ${(n/1e6).toFixed(1)} MB so far.`}),load('cards.json'),load('record.json'),load('experiments.json'),load('compare.json'),load('live.json')]);F=fs;
   }catch(e){$('na').textContent='Could not load';$('say').textContent='The fighter data did not load. Reload the page to try again.';return}
@@ -386,14 +375,12 @@ async function start(saved){
   for(const r of R)r.key=plain(r[1]+' '+r[2]+' '+r[3]);
   C=C.filter(c=>toDay(c.date)>=today);
   combo('a');combo('b');
-  if(saved?.S&&byId[saved.S.a]&&byId[saved.S.b]){S=saved.S;card=Math.min(saved.card||0,Math.max(C.length-1,0));$('past').value=saved.past||'';draw()}
-  else if(C.length)loadBout(C[0],C[0].fights[0]);
+  if(C.length)loadBout(C[0],C[0].fights[0]);
   else{const f=F.find(f=>byId[f.opp]);S={a:f.id,b:f.opp,limit:f.limit||170,rounds:3};draw()}
   drawCards();drawRecord();drawExp();drawPicks();drawLive();route();openStore();
   $('built').textContent=`Results through ${nice(M.trained_through)}. Upcoming cards as of ${nice(M.built)}. Fight stats from ufcstats.com, by way of the scrape_ufc_stats project. Records elsewhere, cards and most odds from ESPN. Not affiliated with the UFC.`;
 }
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,card,past:$('past').value}));
-if(hot?.ready)hot.ready(start);else start(hot?.data);
+start();
 }
 </script>
 </body>

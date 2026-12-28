@@ -13,7 +13,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from ufcdata import model  # noqa: E402
+from ufcdata.modeling import model  # noqa: E402
 
 DATA, CACHE, LEN = ROOT / "data/processed", ROOT / "data/processed/neural.npz", 12
 SIDE = [f for f in model.FEATURES if f not in model.CORNER]

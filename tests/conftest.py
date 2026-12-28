@@ -1,7 +1,8 @@
 import pandas as pd
 import pytest
 
-from ufcdata import clean, features, source
+from ufcdata.collect import clean, source
+from ufcdata.modeling import features
 
 U = "http://ufcstats.com/"
 STAT = {"KD": "0", "SIG.STR. %": "", "TOTAL STR.": "10 of 20", "TD": "1 of 2", "TD %": "",

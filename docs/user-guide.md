@@ -46,4 +46,4 @@ Retired fighters can be matched up as well. If a fighter has not fought in aroun
 I would recommend using the model on fighters who have at least 3 fights in the UFC. The app will let you know if a fighter has less than that. If the model has no record for either fighter, there is no prediction.
 
 ## Running Your Own Copy
-`python -m ufcdata serve` starts a version of this app that saves everything to a database, shows the rating history of each fighter, and answers other programs. The [API Guide](API.md) covers how to start it, call it and put it online.
+`python -m ufcdata serve` starts a version of this app that saves everything to a database, shows the rating history of each fighter, and answers other programs. The [API Guide](api.md) covers how to start it, call it and put it online.

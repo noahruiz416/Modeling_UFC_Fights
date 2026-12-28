@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ufcdata import model, redblue
+from ufcdata.modeling import model, redblue
 
 DATA = Path("data/processed")
 CUTOFF = pd.Timestamp("2022-07-31")  #V.1 was trained on fights up to 7/30/22

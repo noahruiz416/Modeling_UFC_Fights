@@ -67,9 +67,9 @@ Each row was tested on 2,868 fights from 2017 to 2022, where Version 2 has a log
 | All of them (Version 3) | 0.6306 |
 
 ## What did not improve on Version 3?
-I also tested fighting styles and neural networks. Seven models were picked on 2017 to 2022 and scored once on 2,069 fights from 2023 to 2026. None of them beat Version 3, which has a log loss of 0.6177 there. The seven scored between 0.6178 and 0.6196. I also sorted fighters into six archetypes, such as mauler and knockout artist, and added those to Version 3, which scored 0.6181. The [second paper](Paper_Styles.md) covers them.
+I also tested fighting styles and neural networks. Seven models were picked on 2017 to 2022 and scored once on 2,069 fights from 2023 to 2026. None of them beat Version 3, which has a log loss of 0.6177 there. The seven scored between 0.6178 and 0.6196. I also sorted fighters into six archetypes, such as mauler and knockout artist, and added those to Version 3, which scored 0.6181. The [second paper](paper-styles.md) covers them.
 
 ## Limitations
 - Version 3 still gets around a third of fights wrong
 - The new inputs were designed after these fights had already happened, so upcoming fights will be the real test
-- The betting odds are still more accurate than Version 3. See the [Model Card](Model_Card.md)
+- The betting odds are still more accurate than Version 3. See the [Model Card](model-card.md)

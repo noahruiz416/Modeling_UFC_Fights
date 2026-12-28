@@ -1,6 +1,6 @@
 import numpy as np
 
-from ufcdata import archetypes as a
+from ufcdata.modeling import archetypes as a
 
 
 def career(**kw):

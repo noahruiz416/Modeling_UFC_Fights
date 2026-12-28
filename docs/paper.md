@@ -325,7 +325,7 @@ Improving the inputs had a larger effect than using a more flexible model. Every
 
 The odds remain more accurate. They can reflect injuries, training-camp news, weigh-ins and other bettors’ judgment, none of which our data contain. We did not test which of these explains the gap.
 
-A [second paper](Paper_Styles.md) tests whether fighter archetypes or neural networks can improve on Version 3, and finds that neither did.
+A [second paper](paper-styles.md) tests whether fighter archetypes or neural networks can improve on Version 3, and finds that neither did.
 
 Several limits apply:
 
@@ -344,7 +344,7 @@ Adjusting for opponent strength and including results from outside the UFC impro
 
 ## Reproducibility
 
-Code, tests, the ESPN extracts and the prediction log are in the [modeling\_ufc\_fights repository](https://github.com/noahruiz416/modeling_ufc_fights/tree/claude/ufc-model-redux), on the branch `claude/ufc-model-redux`. The repository reproduces V.2, V.3 and the comparisons in section 5.1. The exploratory trials in section 5.3 and the checks in sections 6 and 7 were run in a separate workspace and are not included.
+Code, tests, the ESPN extracts and the prediction log are in the [mma-analytics repository](https://github.com/noahruiz416/mma-analytics). The repository reproduces V.2, V.3 and the comparisons in section 5.1. The exploratory trials in section 5.3 and the checks in sections 6 and 7 were run in a separate workspace and are not included.
 
 The experiments were run and this paper was drafted with Claude, an AI system.
 

@@ -11,10 +11,10 @@ add() {
 }
 add .env.example
 add tests/synthetic-example.txt
-sh .github/check-files.sh
+sh .github/scripts/check-files.sh
 for path in .env.local local.sqlite credentials.json infra/terraform.tfstate private/log.txt sample.csv data/espn/new.csv data/raw.json app/snapshot.json model.pkl; do
     add "$path"
-    if sh .github/check-files.sh >/dev/null 2>&1; then
+    if sh .github/scripts/check-files.sh >/dev/null 2>&1; then
         echo "Expected $path to be blocked" >&2
         exit 1
     fi
