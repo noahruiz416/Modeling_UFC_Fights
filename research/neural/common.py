@@ -8,7 +8,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
 import data
-from ufcdata import model
+from ufcdata.modeling import model
 
 df, Z = data.load()
 y = df.target_a_win.to_numpy().astype(int)

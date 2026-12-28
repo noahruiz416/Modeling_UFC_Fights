@@ -1,6 +1,6 @@
 # Fighting Styles and Neural Networks
 
-This folder contains the code used in the [second paper](../../Docs/Paper_Styles.md). It asks whether fighting styles or neural networks can improve on Version 3, the current model. Version 3 is a logistic regression, which adds up 63 weighted inputs and converts the total to a probability.
+This folder contains the code used in the [second paper](../../docs/paper-styles.md). It asks whether fighting styles or neural networks can improve on Version 3, the current model. Version 3 is a logistic regression, which adds up 63 weighted inputs and converts the total to a probability.
 
 Neither did. On 2,069 fights from 2023 to 2026, none of the seven finalists performed better than Version 3.
 

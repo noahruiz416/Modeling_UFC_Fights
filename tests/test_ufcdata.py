@@ -5,8 +5,10 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from ufcdata import clean, features, redblue, source, store
-from ufcdata.api import app
+from ufcdata import store
+from ufcdata.collect import clean, source
+from ufcdata.modeling import features, redblue
+from ufcdata.server.api import app
 
 
 def test_duplicates_from_renamed_events_are_dropped(built):

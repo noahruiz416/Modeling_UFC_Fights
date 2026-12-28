@@ -14,7 +14,8 @@ from sklearn.linear_model import LogisticRegression
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "neural"))
 import common as c  # noqa: E402
-from ufcdata import archetypes as a, store  # noqa: E402
+from ufcdata import store  # noqa: E402
+from ufcdata.modeling import archetypes as a  # noqa: E402
 
 FIRST, ENOUGH = 2017, 3
 f = a.fights(pd.read_parquet(store.DATA_DIR / "processed" / "fighter_fights.parquet"))

@@ -5,7 +5,10 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from ufcdata import apps, espn, experiments, export, ledger, model, ratings, store, upcoming, update
+from ufcdata import export, store, update
+from ufcdata.collect import apps, espn, upcoming
+from ufcdata.modeling import experiments, model, ratings
+from ufcdata.tracking import ledger
 
 DAY = pd.Timestamp
 

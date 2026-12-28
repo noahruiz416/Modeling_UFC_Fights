@@ -37,13 +37,13 @@ Jump to section:
   - A second model predicts how the fight ends: knockout, submission or decision. It looks at what each fighter does (strikes, knockdowns, takedowns, control, submissions and finishes) and what each one allows, adjusted for opponents. Its two decision chances add up to the chance that the fight goes the distance
 
 - Paper or other resource for more information:
-  - [First paper](Paper.md), which lists all 63 inputs and their weights
-  - [Second paper](Paper_Styles.md), which tests fighter archetypes and neural networks against this model
-  - Code: [ufcdata/model.py](../ufcdata/model.py) and [ufcdata/ratings.py](../ufcdata/ratings.py)
+  - [First paper](paper.md), which lists all 63 inputs and their weights
+  - [Second paper](paper-styles.md), which tests fighter archetypes and neural networks against this model
+  - Code: [ufcdata/modeling/model.py](../ufcdata/modeling/model.py) and [ufcdata/modeling/ratings.py](../ufcdata/modeling/ratings.py)
   - Original model card: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model/blob/main/Docs/Model_Card.md
 
 - Where to send questions or comments about the model:
-  - https://github.com/noahruiz416/Modeling_UFC_Fights/issues
+  - https://github.com/noahruiz416/mma-analytics/issues
 
 ## Intended use
 

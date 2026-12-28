@@ -4,7 +4,8 @@ import os
 
 import uvicorn
 
-from . import experiments, store, update
+from . import store, update
+from .modeling import experiments
 
 
 def main():
@@ -33,7 +34,7 @@ def main():
             p.error("set UFC_API_KEY before opening this to other computers, or anyone who finds it can use it")
         if args.update_hours:
             os.environ["UFC_UPDATE_HOURS"] = str(args.update_hours)
-        uvicorn.run("ufcdata.api:app", host=args.host, port=args.port)
+        uvicorn.run("ufcdata.server.api:app", host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

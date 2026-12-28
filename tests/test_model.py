@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ufcdata import model
+from ufcdata.modeling import model
 
 APP = Path(__file__).parent.parent / "app"
 DATA = Path(__file__).parent.parent / "data/processed/model_fights.parquet"
@@ -60,7 +60,7 @@ def test_predict_endpoint(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
     from ufcdata import store
-    from ufcdata.api import app
+    from ufcdata.server.api import app
     monkeypatch.setattr(store, "DATA_DIR", DATA.parent.parent)
     monkeypatch.setenv("UFC_DB", str(tmp_path / "ufc.db"))  # not your own database
     q = {"a": "Jon Jones", "b": "Stipe Miocic", "weight_class": "Heavyweight", "rounds": 5}

@@ -1,6 +1,6 @@
 # Fighter Archetypes
 
-This folder tests two ideas from the [second paper](../../Docs/Paper_Styles.md):
+This folder tests two ideas from the [second paper](../../docs/paper-styles.md):
  1. Do a fighter's career statistics put them in a group with similar fighters, and does the group match their reputation?
  2. Does knowing the group improve the predictions?
 
@@ -12,7 +12,7 @@ python -m ufcdata build                  #only needed once, creates the data
 python research/archetypes/groups.py     #finds and checks the groups, under two minutes
 python research/archetypes/inputs.py     #tests them as inputs, around four minutes
 ```
-The groups themselves are defined in [ufcdata/archetypes.py](../../ufcdata/archetypes.py), because the app also uses them. Their centers are saved so that the names stay the same when new fights are added.
+The groups themselves are defined in [ufcdata/modeling/archetypes.py](../../ufcdata/modeling/archetypes.py), because the app also uses them. Their centers are saved so that the names stay the same when new fights are added.
 
 ## What Is in Each File
 

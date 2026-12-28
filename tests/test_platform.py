@@ -8,8 +8,10 @@ import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
 
-from ufcdata import api, db, export, ledger, service, store
-from ufcdata.api import app
+from ufcdata import export, store
+from ufcdata.server import api, service
+from ufcdata.server.api import app
+from ufcdata.tracking import db, ledger
 
 SOON = pd.Timestamp.now(tz="UTC") + pd.Timedelta(days=5)
 CARD = {"event": "UFC 999", "date": str(SOON.date()), "start": SOON.isoformat(), "fights": [

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from ufcdata.record import summarize_record
+from ufcdata.tracking.record import summarize_record
 
 
 def test_odds_comparison_uses_only_priced_fights_and_counts_each_settled_bet():

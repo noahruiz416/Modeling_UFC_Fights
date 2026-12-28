@@ -9,10 +9,13 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from . import archetypes, db, espn, model, ratings, store
-from .clean import WEIGHT_LIMITS
-from .export import APP_DIR
-from .record import summarize_record
+from .. import store
+from ..collect import espn
+from ..collect.clean import WEIGHT_LIMITS
+from ..export import APP_DIR
+from ..modeling import archetypes, model, ratings
+from ..tracking import db
+from ..tracking.record import summarize_record
 
 router = APIRouter(prefix="/v1", tags=["Platform"])
 RETIRED = ratings.AWAY  # after this long away, a fighter is judged as they were after their last fight
@@ -441,7 +444,7 @@ def backtest() -> dict | None:
 
 def run_update(app, download: bool = True) -> None:
     """Get new results and cards, retrain, then swap the new data in. The old data keeps serving if this fails."""
-    from . import update
+    from .. import update
     app.state.update = {"state": "running", "at": db.now()}
     try:
         got = {}

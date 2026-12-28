@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-LEDGER = Path(__file__).resolve().parent.parent / "ledger"
+LEDGER = Path(__file__).resolve().parents[2] / "ledger"
 COLUMNS = ["made_at", "starts", "date", "event", "cid", "red_espn", "blue_espn", "red", "blue", "v3", "v2",
            "market", "red_odds", "blue_odds", "book", "trained_through"]
 IDS = {c: str for c in ("cid", "red_espn", "blue_espn", "winner", "x", "y")}
