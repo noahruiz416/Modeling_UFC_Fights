@@ -1,7 +1,7 @@
-"""Every idea is scored the same way: each year is predicted by a model trained only on earlier years.
+"""Every experiment uses walk-forward validation: each year is predicted by a model trained only on earlier years.
 
 To try your own, add an entry to EXPERIMENTS and run `python -m ufcdata experiments`.
-Choose between ideas on 2017-2022. The 2023+ column is there to check the winner, not to pick it.
+Select on 2017-2022. The 2023+ column is the holdout, which is there to confirm the selected model and not to select it.
 """
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -42,7 +42,7 @@ def _linear(job):
 
 
 def _xgb(df):
-    """The V.3 inputs in XGBoost, trained on both orderings of every fight and averaged."""
+    """The V.3 features in XGBoost, trained on both orderings of every fight and averaged."""
     from xgboost import XGBClassifier
     X = df[model.columns(model.FEATURES)].astype(float).to_numpy()
     y, year, out = df.target_a_win.to_numpy(), df.date.dt.year.to_numpy(), pd.Series(np.nan, df.index)
@@ -57,7 +57,7 @@ def _xgb(df):
 
 
 def run(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(leaderboard, predictions). Everything is a's chance of winning."""
+    """(leaderboard, predictions). Everything is the estimated probability that a wins."""
     df = df[df.date >= model.TRAIN_FROM].reset_index(drop=True)
     with ProcessPoolExecutor(3) as ex:
         tree = ex.submit(_xgb, df)

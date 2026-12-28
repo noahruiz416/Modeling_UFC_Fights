@@ -21,7 +21,7 @@ Include a regression test for a fix. In the pull request, explain how to reprodu
 
 For a model change, give the training cutoff, evaluation dates, fight count, accuracy and log loss for both models on the same fights. Use 2017 through 2022 to choose experiments and reserve 2023 onward for evaluation. Include a result that did not improve.
 
-Build each feature from information available before the fight. Keep `target_` columns out of the inputs and use `market_` columns only for comparison. Add a test that changes a later fight and checks that earlier inputs stay the same.
+Build each feature from information available before the fight. Keep `target_` columns out of the features and use `market_` columns only for comparison. Add a test that changes a later fight and checks that earlier features stay the same.
 
 Leave existing rows in [the prediction ledger](../ledger/predictions.csv) intact. The update command downloads data and writes predictions. Run it in a separate copy for experiments and keep those outputs out of an unrelated pull request.
 

@@ -1,6 +1,6 @@
 """How a fighter has done against past opponents who fought like the next one.
 
-For each past fight, take the result (1 or 0) minus the chance Version 3 gave at the time. Average those, giving more
+For each past fight, take the result (1 or 0) minus the probability Version 3 gave at the time. Average those, giving more
 weight to opponents whose 18 style rates are close to the next opponent's. A second average ignores style and serves
 as a control. Both enter as a small correction to Version 3's log-odds.
 """

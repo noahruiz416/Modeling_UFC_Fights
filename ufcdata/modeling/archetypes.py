@@ -34,7 +34,7 @@ def fights(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def rates(totals: np.ndarray, average: np.ndarray) -> np.ndarray:
-    """(n, 17) career totals -> (n, 16) career rates, on a square-root scale to tame extreme values."""
+    """(n, 17) career totals -> (n, 16) career rates, on a square-root scale to reduce skew."""
     t = dict(zip(TOTALS, (np.atleast_2d(totals) + PRIOR * average).T))
     minutes, thrown = t["duration_seconds"] / 60, t["sig_attempted"]
     return np.sqrt(np.column_stack([
@@ -80,7 +80,7 @@ class Groups:
 
 
 def shares(g: Groups, rows: np.ndarray, rng, draws: int = 200) -> np.ndarray:
-    """How often a fighter lands in each group when their own fights are drawn again at random."""
+    """How often a fighter lands in each group in bootstrap samples of their own fights."""
     picks = rng.multinomial(len(rows), np.full(len(rows), 1 / len(rows)), draws)
     return np.bincount(g.nearest(picks @ rows), minlength=len(g.centers)) / draws
 

@@ -1,7 +1,7 @@
 # API Guide
 
 ## Summary
-This file explains how to run the model as a server with its own website and database. Any program that can send a web request can use it to get a prediction. Predictions are saved so that they can be graded after the fight.
+This file explains how to run the model as a server with its own website and database. Any program that can send a web request can use it to get a prediction. Predictions are saved so that they can be scored against the result after the fight.
 
 ## Starting the Server
 ```bash
@@ -47,18 +47,18 @@ The response contains the following fields:
 
 | Field | What it means |
 |---|---|
-| `a_win`, `b_win` | Chance of each fighter winning |
-| `how` | Chance of each fighter winning by knockout, submission or decision. All six add up to 1 |
-| `goes_to_decision` | Chance the fight reaches the judges, whoever wins |
-| `reasons` | Roughly how many points each area moves the win chance, and toward whom |
-| `a.archetype`, `b.archetype` | The group each fighter belongs to based on career stats. This does not change the prediction |
+| `a_win`, `b_win` | Estimated probability of each fighter winning |
+| `how` | Joint probability of each fighter and method: knockout, submission or decision. All six add up to 1 |
+| `goes_to_decision` | Probability that the fight reaches the judges, whoever wins |
+| `reasons` | Approximate contribution of each feature group in percentage points, and toward whom. The exact contributions are in log-odds |
+| `a.archetype`, `b.archetype` | The cluster each fighter belongs to based on career stats. This does not change the prediction |
 | `notes` | Anything that makes the prediction less certain, such as a fighter with few UFC fights |
 | `model` | The exact model that answered. `3` is the version, followed by the last fight date it learned from |
 | `id` | Used to look up the prediction later or to add your pick |
 
-## Other Addresses
+## Other Endpoints
 
-| Address | What it does |
+| Endpoint | What it does |
 |---|---|
 | `POST /v1/predictions/batch` | Up to 50 predictions at once, as `{"fights": [...]}` |
 | `GET /v1/predictions` | All saved predictions. Filter with `status`, `source`, `q` and `picks` |
@@ -72,7 +72,7 @@ The response contains the following fields:
 | `POST /v1/update` | Get new results and retrain the model. This takes a few minutes, and the previous model is used until it finishes |
 | `GET /v1/health` | Whether the server is running, and how recent the data is |
 
-The addresses without `/v1`, such as `/fights` and `/datasets/{table}`, return the raw data. All of the addresses can be tested at http://localhost:8000/docs.
+The endpoints without `/v1`, such as `/fights` and `/datasets/{table}`, return the raw data. All of the endpoints can be tested at http://localhost:8000/docs.
 
 ## What Gets Saved
 All of the information is stored in one SQLite file, `data/ufc.db`, which can be opened with any SQLite viewer. To make a backup, stop the server and copy the file.
@@ -81,7 +81,7 @@ All of the information is stored in one SQLite file, `data/ufc.db`, which can be
 |---|---|
 | `predictions` | Every prediction, when it was made, who asked, which model answered, the odds at the time and the result |
 | `picks` | Your own picks and paper bets |
-| `models` | The weights of every model that has been used, so an old prediction can be explained later |
+| `models` | The coefficients of every model that has been used, so an old prediction can be explained later |
 | `ratings` | Each fighter's rating and archetype, with a new row whenever they change |
 
 The following rules keep the record accurate:

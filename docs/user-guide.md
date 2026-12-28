@@ -22,7 +22,7 @@ There are three sections below the prediction:
 For example, if the Age bar points toward the red fighter, we can interpret that as age pushing the model to predict that the red fighter wins.
 
 ### What Kind of Fighter
-Fighters with at least 5 UFC fights are sorted into one of six groups with similar career stats: mauler, knockout artist, brawler, submission hunter, point fighter or technical kicker. The app also lists the three most similar fighters. A firm fit means that the fighter is placed in the same group at least 80% of the time when their own fights are redrawn at random. A fair fit is 50% to 79%, and anything below that is loose.
+Fighters with at least 5 UFC fights are assigned to one of six clusters of similar career stats: mauler, knockout artist, brawler, submission hunter, point fighter or technical kicker. The app also lists the three most similar fighters. A firm fit means that the fighter is placed in the same group in at least 80% of bootstrap samples, which redraw their own fights with replacement. A fair fit is 50% to 79%, and anything below that is loose.
 
 The group is only a description of the fighter. It is not used in the prediction, since it did not improve the results when I tested it.
 
@@ -34,13 +34,13 @@ This compares the model to the betting odds and to other apps. You can also see 
 
 ### Experiments
 This shows every version of the model that I tested and how much each idea helped. Two names come up often:
-  - Version 2 is the previous model. It uses 29 inputs built only from earlier UFC fights
-  - Version 3 is the current model. It adds 34 inputs that adjust for the strength of past opponents, include fights outside the UFC, and record who has the red corner
+  - Version 2 is the previous model. It uses 29 features built only from earlier UFC fights
+  - Version 3 is the current model. It adds 34 features that adjust for the strength of past opponents, include fights outside the UFC, and encode who has the red corner
 
-Log loss is the main score. It measures how accurate the percentages are, and lower is better.
+Log loss is the main metric. It measures the quality of the probabilities and not only of the picks, and lower is better.
 
 ### Retired Fighters
-Retired fighters can be matched up as well. If a fighter has not fought in around three years, the model uses their age, time off and ratings from shortly after their last UFC fight. Fights in other promotions after that are not counted. A fighter who is booked for an upcoming card is always judged as of today, since their time away is part of the matchup.
+Retired fighters can be matched up as well. If a fighter has not fought in around three years, the model uses their age, time off and ratings from shortly after their last UFC fight. Fights in other promotions after that are not counted. A fighter who is booked for an upcoming card is always rated as of today, since their time away is part of the matchup.
 
 ### Precautions when using the tool
 I would recommend using the model on fighters who have at least 3 fights in the UFC. The app will let you know if a fighter has less than that. If the model has no record for either fighter, there is no prediction.

@@ -37,7 +37,7 @@ def main():
     print(len(t), "fighters")
     for size in (10, 20, 40):
         found = HDBSCAN(min_cluster_size=size).fit_predict(x)
-        print("separate islands of at least", size, "fighters:", found.max() + 1)
+        print("density-based clusters of at least", size, "fighters:", found.max() + 1)
 
     # The same fighter sorted twice, from alternate fights. Ten or more fights only
     long = [i for i, r in rows.items() if len(r) >= 10]

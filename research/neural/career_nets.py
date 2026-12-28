@@ -4,15 +4,15 @@ D = bundle(df, Z, ff) holds the data. Every network is called as
     network(D, tr, te, w, seeds, **settings) -> log-odds for rows te, averaged over seeds
 where tr and te are row numbers of df and w holds the training weights.
 
-gru            recurrent network: one fight at a time, updating a running memory
-transformer    all past fights at once, choosing which to focus on
-conv           looks at short runs of neighboring fights
+gru            recurrent network: GRU: one fight at a time, updating a hidden state
+transformer    all past fights at once, weighted by self-attention
+conv           1D convolution over neighboring fights
 attnpool       a learned weighted average of past fights
 cross          each fighter's past fights attend to the other fighter's
 opp_match      past fights weighted by how alike that opponent's style is to today's
 fighter_state  one state per fighter, carried through every fight. The update reads the opponent's state
 
-Settings: static=True also feeds in Version 3's inputs. wide=True starts from Version 3's forecast, so the network only
+Settings: static=True also feeds in Version 3's features. wide=True starts from Version 3's forecast, so the network only
 adds a correction. aux > 0 also asks for the difference in strikes, takedowns, control and knockdowns, and whether
 there was a finish.
 """

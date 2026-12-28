@@ -1,6 +1,6 @@
 """Does knowing the archetypes improve the forecast? Writes input_scores.csv and matchups.csv. Takes about four minutes.
 
-Everything is worked out as of the time: groups are fitted on careers before January 1 of the test year, and each
+There is no look-ahead: groups are fitted on careers before January 1 of the test year, and each
 fighter is placed using only fights before the one being predicted.
 """
 import sys
