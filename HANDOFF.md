@@ -2,23 +2,21 @@
 
 The current state of this repository, for the next person or agent. [AGENTS.md](AGENTS.md) explains when to read and update it.
 
-**Updated:** 2026-12-27
+**Updated:** 2026-12-28
 
 ## State
 
-Version 3 is the current model. The website, API, prediction database and both papers are finished.
-
-The `main` and `develop` branches contain only a two-line README, since the project is on `claude/ufc-model-redux`. Start from that branch until it is merged. `claude/sharp-maxwell-ig09au` continues from it with the fixes from an audit.
+Version 3, the website, API, prediction database and both papers are on `main`.
 
 ## In progress
 
 | Task | Branch | Who | Where it stands |
 | --- | --- | --- | --- |
-| The whole project, waiting for the owner to merge it | `claude/sharp-maxwell-ig09au` | Claude Code | Release notes are written. No pull request is open. |
+| None | | | |
 
 ## Next
 
-1. Review `claude/sharp-maxwell-ig09au`, which contains `claude/ufc-model-redux`, and merge it into `main` if the owner agrees.
+1. Review the code, ESPN data, odds and papers separately before licensing. Enable a private reporting channel.
 2. Run `python -m ufcdata update` after each UFC event. The first saved predictions that can be graded are for January 16, 2027.
 3. Before January 16, 2027 at 22:00 UTC (5 PM Eastern), run `python -m ufcdata update` from the root of the repository, then commit and push `ledger/`, `app/` and `data/espn`. The time of the push is what shows others that the predictions came first. On a copy, the update on December 27 added a line for all 63 upcoming fights, since combining the two Duclos records changed each prediction by up to 0.12 percentage points. No predicted winner changed.
 4. After the card, wait until the UFC data has the results, which can take a day or two, then run the update and commit the same folders. If it is run earlier, a fight without a winner at ESPN will wait for the next update.
@@ -35,6 +33,8 @@ The `main` and `develop` branches contain only a two-line README, since the proj
 - `scikit-learn` is limited to versions before 1.14, because the code uses the `C` setting that 1.14 removes.
 
 ## Log
+
+**2026-12-28, Codex, `codex/open-source-readiness`.** Added contributor checks, reporting instructions and a pull request form. CI now runs the tests and checks the ledger. The local test run passed 96 tests and skipped 3 with 318 warnings. The ledger did not change. The data update and hosted workflow were not run.
 
 **2026-12-27, Claude Code, `claude/sharp-maxwell-ig09au`.** Reviewed the audit below. A prediction could still be added after a card had started if ESPN listed a wrong time, moved the start later on the same day or the clock of the computer was slow, so each of these now closes the ledger or stops the update. The messages for a refused download now say how to continue. The full test suite gave 96 passed and 3 skipped, and all 99 passed on a copy with the data. The January 16 card was graded again on a copy with other made-up results: a no contest, a draw, a disqualification, two overturned results, two cancelled fights, a late replacement, swapped corners and a fight moved to February. Changing every result from a given day on did not move any input of the fights up to that day, for five days between 2018 and 2024. The published table of experiments reproduced. Nothing was tested on Windows or macOS. The ledger and the model were not updated in this repository.
 

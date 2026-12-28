@@ -1,5 +1,9 @@
 # Release Notes
 
+## December 28, 2026
+
+The [contributor guide](../CONTRIBUTING.md) explains how to run tests without downloading fight records. Pull requests now include a test workflow that checks whether the tests changed the prediction ledger.
+
 ## December 26, 2026
 This release allows you to run the predictor as your own website and to call the model from other programs. Predictions are now saved in a database and graded after each fight. The release also improves how the model predicts the way a fight will end, and corrects the predictions for fighters making their UFC debut.
 
