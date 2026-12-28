@@ -8,7 +8,7 @@
 
 Choose two fighters to see their win probabilities and how earlier performances affect the prediction. The model uses records dating back to 1993. On the published comparison set, betting odds still picked more winners.
 
-![An update builds fight tables for the API. A matchup request uses those tables to predict the winner and saves the prediction in SQLite.](docs/images/how-it-works.svg)
+![MMA Analytics builds tables from earlier fights. The V3 API uses them to predict a matchup and saves results in SQLite by default. The browser demo uses a separate snapshot.](docs/images/how-it-works.svg)
 
 - [Quick start](#quick-start) · Explore the saved predictions without downloading fight data.
 - [Run the full app](#run-the-full-app) · Request a prediction from the [REST API](docs/api.md).
