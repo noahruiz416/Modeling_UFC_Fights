@@ -4,4 +4,4 @@ Keep vulnerability details out of issues, pull requests and build logs. If GitHu
 
 In private, include the affected commit, platform, impact and the smallest example that reproduces the issue with fictional data. If a credential was exposed, revoke or rotate it first.
 
-Keep the server on localhost for testing. Follow the [API guide](Docs/API.md) for authentication and HTTPS. Omit API keys, database files, request headers and personal prediction histories from reports.
+Keep the server on localhost for testing. Follow the [API guide](../Docs/API.md) for authentication and HTTPS. Omit API keys, database files, request headers and personal prediction histories from reports.

@@ -23,13 +23,13 @@ For a model change, give the training cutoff, evaluation dates, fight count, acc
 
 Build each feature from information available before the fight. Keep `target_` columns out of the inputs and use `market_` columns only for comparison. Add a test that changes a later fight and checks that earlier inputs stay the same.
 
-Leave existing rows in [the prediction ledger](ledger/predictions.csv) intact. The update command downloads data and writes predictions. Run it in a separate copy for experiments and keep those outputs out of an unrelated pull request.
+Leave existing rows in [the prediction ledger](../ledger/predictions.csv) intact. The update command downloads data and writes predictions. Run it in a separate copy for experiments and keep those outputs out of an unrelated pull request.
 
 ## Code and data rights
 
 The repository has no project license yet. The owner is reviewing rights before granting reuse. Check with the owner before submitting code for distribution. Include the source and license of any third-party material.
 
-Check the [source list](README.md#references) before adding data. Identify any code copied from the GPL-3.0 scraper separately from records it collected. Review redistribution of ESPN records, odds, derived files in `app/` and the papers separately. A link to a source does not establish permission to republish it.
+Check the [source list](../README.md#references) before adding data. Identify any code copied from the GPL-3.0 scraper separately from records it collected. Review redistribution of ESPN records, odds, derived files in `app/` and the papers separately. A link to a source does not establish permission to republish it.
 
 ## What belongs in Git
 

@@ -2,7 +2,7 @@
 
 ## December 28, 2026
 
-The [contributor guide](../CONTRIBUTING.md) explains how to run tests without downloading fight records. Pull requests now include a test workflow that checks whether the tests changed the prediction ledger.
+The [contributor guide](../.github/CONTRIBUTING.md) explains how to run tests without downloading fight records. Pull requests now include a test workflow that checks whether the tests changed the prediction ledger.
 
 ## December 26, 2026
 This release allows you to run the predictor as your own website and to call the model from other programs. Predictions are now saved in a database and graded after each fight. The release also improves how the model predicts the way a fight will end, and corrects the predictions for fighters making their UFC debut.
@@ -60,4 +60,4 @@ These changes protect the saved predictions and the data behind them. The model 
 
 ### Repository checks on December 28, 2026
 
-The [contributor guide](../CONTRIBUTING.md#what-belongs-in-git) lists the research outputs kept in Git and explains how to check staged files.
+The [contributor guide](../.github/CONTRIBUTING.md#what-belongs-in-git) lists the research outputs kept in Git and explains how to check staged files.
