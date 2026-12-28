@@ -1,6 +1,6 @@
 # Handoff
 
-The current state of this repository, for the next person or agent. [AGENTS.md](AGENTS.md) explains when to read and update it.
+The current state of this repository, for the next person or agent. [AGENTS.md](../AGENTS.md) explains when to read and update it.
 
 **Updated:** 2026-12-28
 
@@ -33,6 +33,8 @@ Version 3, the website, API, prediction database and both papers are on `main`.
 - `scikit-learn` is limited to versions before 1.14, because the code uses the `C` setting that 1.14 removes.
 
 ## Log
+
+**2026-12-28, Codex, `codex/agent-map`.** Grouped the handoff, writing guide and coding map in `agents/` so each task can start with the relevant files. Checked local links and staged files.
 
 **2026-12-28, Codex, `codex/open-source-readiness`.** Added an optional commit hook, automated checks for ignored files and credentials and guidance on generated files. The temporary index tests and workflow lint passed. This change did not run live data collection.
 
