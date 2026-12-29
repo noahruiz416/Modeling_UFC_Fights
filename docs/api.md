@@ -1,17 +1,21 @@
 # API Guide
 
-## Summary
-This file explains how to run the model as a server with its own website and database. Any program that can send a web request can use it to get a prediction. Predictions are saved so that they can be scored against the result after the fight.
+The API saves predictions in SQLite by default. Send `"save": false` to preview a matchup. To try the model without downloading fight data, use the [browser snapshot](../README.md#quick-start).
 
-## Starting the Server
+## Starting the server
+
+Run these commands in a virtual environment from the repository root. The first update downloads data, trains the model and may append picks to the prediction ledger. Use a separate checkout for trial runs.
+
 ```bash
-pip install -e .
-python -m ufcdata update                     #first time only, gets the data
-python -m ufcdata serve --update-hours 24    #website at http://localhost:8000, checks for new results daily
+python -m pip install -e .
+python -m ufcdata update
+python -m ufcdata serve --update-hours 24
 ```
-The server takes around 30 seconds to start. After that, a prediction usually takes less than a second.
 
-## Asking for a Prediction
+Allow about 30 seconds for startup. Open [the website](http://localhost:8000/) or [interactive API docs](http://localhost:8000/docs). A prediction usually takes less than a second. Use `--update-hours 0` to disable scheduled updates.
+
+## Asking for a prediction
+
 ```bash
 curl localhost:8000/v1/predictions -H 'Content-Type: application/json' \
   -d '{"a": "Khabib Nurmagomedov", "b": "Alex Pereira", "app": "my-app"}'
@@ -30,7 +34,7 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 }).then(r => r.json());
 ```
 
-The request accepts the following fields:
+### Request fields
 
 | Field | What it means |
 |---|---|
@@ -43,7 +47,7 @@ The request accepts the following fields:
 | `app` | A name for your program, so you can find its predictions later |
 | `save` | Set this to `false` if the prediction should not be saved |
 
-The response contains the following fields:
+### Response fields
 
 | Field | What it means |
 |---|---|
@@ -75,7 +79,7 @@ The response contains the following fields:
 The endpoints without `/v1`, such as `/fights` and `/datasets/{table}`, return the raw data. All of the endpoints can be tested at http://localhost:8000/docs.
 
 ## What Gets Saved
-All of the information is stored in one SQLite file, `data/ufc.db`, which can be opened with any SQLite viewer. To make a backup, stop the server and copy the file.
+To back up the prediction database, stop the server and copy `data/ufc.db` (or the path set in `UFC_DB`). You can inspect it with any SQLite viewer.
 
 | Table | What it holds |
 |---|---|
@@ -84,9 +88,10 @@ All of the information is stored in one SQLite file, `data/ufc.db`, which can be
 | `models` | The coefficients of every model that has been used, so an old prediction can be explained later |
 | `ratings` | Each fighter's rating and archetype, with a new row whenever they change |
 
-The following rules keep the record accurate:
+### Grading rules
+
  - A prediction is never edited. Only the result is added.
- - A prediction made after the fight is closed and not counted. If a fight had no start time, this includes the day of the fight.
+ - Predictions made after the start don’t count. Without a known start time, the cutoff is the beginning of the fight date.
  - If a fight was predicted several times, only the last one before the fight counts.
  - Predictions cannot be deleted once the fight has started, and neither can the automatic ones for upcoming cards.
  - Picks lock when the card starts. If a fight had no start time, a pick made on the day of the fight or later is not counted.
