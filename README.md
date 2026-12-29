@@ -1,5 +1,9 @@
 # MMA Analytics
 
+[![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnoahruiz416%2Fmma-analytics%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=59636e)](docs/release-notes.md)
+[![Model v3](https://img.shields.io/badge/model-v3-59636e)](#results)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
+
 MMA Analytics estimates how likely each fighter is to win a UFC matchup by knockout, submission or decision. It uses fight records going back to 1993.
 
 You can try the model with the files in this repository. The [full server](#run-the-full-app) adds an API, fighter rating histories and a database for grading predictions.
@@ -43,7 +47,7 @@ V2 and V3 use L2-regularized logistic regression with no intercept. The inputs a
 
 Multiply each difference by its coefficient and sum the products to get the predicted log-odds. The app translates those contributions into approximate percentage points.
 
-### What Did Not Help
+### What did not help
 
 The Markov chain simulator and XGBoost failed to beat V3. Neural networks gave similar probabilities with no gain in accuracy. Clustering fighters by career statistics made it easier to describe styles, but adding the groups to the model didn’t improve its picks. The app still shows them for comparison.
 
@@ -122,14 +126,15 @@ The repository includes [ESPN tables](data/espn) and the static snapshot. Run `p
 
 ### Training on `red_blue`
 
- - Split the data by date. A random split causes temporal leakage, because the model is trained on fights that happened after the ones it is evaluated on.
- - `Winner` is `Draw` for draws and no contests, so remove those rows first.
- - Do not use `R_Weight_lbs` and `B_Weight_lbs`. They are each fighter's most recent weight, not their weight at the time of the fight.
- - Fighters making their debut have no averages, so those values are missing. XGBoost and CatBoost both handle missing values, so do not impute zeros.
+- Split the data by date. A random split causes temporal leakage, because the model is trained on fights that happened after the ones it is evaluated on.
+- `Winner` is `Draw` for draws and no contests, so remove those rows first.
+- Do not use `R_Weight_lbs` and `B_Weight_lbs`. They are each fighter's most recent weight, not their weight at the time of the fight.
+- Fighters making their debut have no averages, so those values are missing. XGBoost and CatBoost both handle missing values, so do not impute zeros.
 
 In `model_fights`, the columns that start with `target_` are the targets and should never be used as features. The columns that start with `market_` are the betting odds, which I use only for comparison.
 
 ## References
+
 - https://github.com/Greco1899/scrape_ufc_stats (fight data, a daily copy of ufcstats.com, GPL-3.0)
 - https://github.com/WarrierRajeev/UFC-Predictions (Rajeev Warrier, for the original dataset and its layout)
 - https://www.espn.com/mma (upcoming cards, fights outside the UFC and betting odds)

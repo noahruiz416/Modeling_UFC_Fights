@@ -48,43 +48,52 @@ Jump to section:
 ## Intended use
 
 ### Primary intended uses
+
 - Allow fight fans to predict UFC fights, ideally for fighters that have at least 3 fights in the UFC
 - Aid in the understanding of the features that predict a fighter winning. The coefficients are associations and not causal effects
 
 ### Primary intended users
+
 - UFC Fight Fans
 
 ### Out-of-scope use cases
+
 - Using the model to make bets on fights. The betting odds are more accurate than the model
 - Predicting fights between fighters who have never fought in the UFC
 
 ## Factors
 
 ### Relevant factors
+
 - The final model was trained on 8,452 fights, from January 2005 to December 12, 2026
 - Recent fights count more. Sample weights decay exponentially with a half-life of 8 years
 - Records and ratings use a fighter's full history, including fights before 2005
 
 ## Metrics
+
 - Accuracy
 - Log Loss
 
 ### Model performance measures
+
 - The main metric is log loss, a proper scoring rule for probabilities where lower is better. It heavily penalizes a high probability on the wrong fighter. A constant 50% forecast scores 0.693
 - Accuracy, the share of winners picked, is reported since it is easy to understand
 - Version 1 used the F1 score, which only evaluates the predicted class and ignores the probability
 
 ### Approaches to uncertainty and variability
+
 - The model is evaluated by walk-forward validation: each year was predicted by a model that was only trained on earlier years
 - The features and hyperparameters were selected on 2017 to 2022, so the results below are from the holdout period, 2023 and on. Earlier versions had already been evaluated on that period, so it is not a fully independent test
 
-## Training Data
+## Training data
 
 ### Datasets
+
 - https://github.com/Greco1899/scrape_ufc_stats
 - ESPN, for around 57,000 fights outside the regular UFC cards
 
 ### Preprocessing
+
 - Before March 21, 2010 the source always lists the winner first, so the order of the fighters is randomized
 - If one fighter is missing their age, height or reach, it is removed for both fighters. Otherwise the missingness itself predicts who loses, which is a form of target leakage
 - Draws and no contests are not used to train the model
@@ -92,7 +101,8 @@ Jump to section:
 
 ## Quantitative analyses
 
-### Unitary results:
+### Unitary results
+
 On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository were created before the correction. After it, Version 3 picks 66.4% of winners instead of 66.3%. The model for how fights end was also replaced that day. On 2,065 fights from 2023 to 2026, its log loss over the six possible outcomes went from 1.566 to 1.550.
 
 - Results on 2,069 fights from 2023 to 2026:
@@ -102,7 +112,8 @@ On December 26, 2026 I corrected one past fight that was credited to the wrong J
 | Accuracy | .663 | .647 |
 | Log Loss | .618 | .634 |
 
-### Compared to betting odds:
+### Compared to betting odds
+
 - Results on the 1,788 fights that have odds:
 
 | | Betting odds | Version 3 | Version 2 |
@@ -110,11 +121,12 @@ On December 26, 2026 I corrected one past fight that was credited to the wrong J
 | Accuracy | .696 | .669 | .650 |
 | Log Loss | .592 | .613 | .631 |
 
-### Results by type of fight:
+### Results by type of fight
+
 - Both fighters have fought in the UFC before: .671 accuracy
 - At least one fighter is making their debut: .631 accuracy
 
-### Calibration:
+### Calibration
 
 The holdout fights are grouped by the probability that the model gave its predicted winner.
 
@@ -130,13 +142,16 @@ The holdout fights are grouped by the probability that the model gave its predic
 ## Ethical considerations
 
 ### Data
+
 - Upcoming cards change often, so predictions may be for fights that end up being cancelled
 - The sport changes over time, so the model should be retrained after each event
 
 ### Risks and harms
+
 - The model favors younger fighters with a longer reach, so it may underrate older fighters who continue to win
 
 ## Caveats and recommendations
+
 - The model does not know about injuries, short notice changes, missed weight or training camps
 - I designed the features after the holdout fights had already happened. Because of this the first prospective test will be the card on January 16, 2027
 - When the model and the betting odds are 15 points or more apart, the odds have been more accurate

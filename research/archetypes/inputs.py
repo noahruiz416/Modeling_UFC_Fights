@@ -141,7 +141,9 @@ def main():
             for i in np.where(k & both & (c.yr == year))[0]:
                 u, v, pa = p[i].argmax(), q[i].argmax(), chance(c.V3[i])
                 for s, t, w, e in ((u, v, c.y[i], pa), (v, u, 1 - c.y[i], 1 - pa)):
-                    won[s, t] += w; said[s, t] += e; n[s, t] += 1
+                    won[s, t] += w
+                    said[s, t] += e
+                    n[s, t] += 1
         rows += [(stage, a.NAMES[i], a.NAMES[j], int(n[i, j]), said[i, j] / n[i, j], won[i, j] / n[i, j]) for i in range(K) for j in range(K) if i != j]
         o = ~np.eye(K, dtype=bool)
         rows += [(stage, a.NAMES[i], "Any other", int(n[i][o[i]].sum()), said[i][o[i]].sum() / n[i][o[i]].sum(), won[i][o[i]].sum() / n[i][o[i]].sum()) for i in range(K)]

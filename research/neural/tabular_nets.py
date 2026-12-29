@@ -14,7 +14,12 @@ params, all optional:
   wide       None, in or oof: start from Version 3's forecast (oof: training rows use out-of-fold forecasts)
 """
 
-import math, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+import math
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
 from sklearn.linear_model import LogisticRegression
 
 torch.set_num_threads(1)

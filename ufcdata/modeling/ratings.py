@@ -218,15 +218,6 @@ def pre_features(pre: pd.DataFrame, ids, ufc_fights) -> pd.DataFrame:
                          "major_z": np.log1p(q.major.values) * z, "totfights": np.log1p(q.pn.values + n)})
 
 
-def _pair(df, a, b, cols):
-    """a_, b_ and diff_ columns. A value missing on one side is dropped on both."""
-    for c in cols:
-        x, y = a[c].to_numpy(float), b[c].to_numpy(float)
-        gap = np.isnan(x) | np.isnan(y)
-        df[f"a_{c}"], df[f"b_{c}"] = np.where(gap, np.nan, x), np.where(gap, np.nan, y)
-        df[f"diff_{c}"] = df[f"a_{c}"] - df[f"b_{c}"]
-
-
 COLUMNS = PM + CAREER + SK + SIDES + PRE
 
 

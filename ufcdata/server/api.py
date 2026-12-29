@@ -279,7 +279,7 @@ def refresh(request: Request):
         with store.only_one():
             st = store.build(store.DATA_DIR)
         fresh = service.Live(st)
-        st.ratings
+        st.ratings  # as at startup, so not on someone's first request
         db.sync(st, fresh.kinds)
         request.app.state.store, request.app.state.live = st, fresh
     except Exception as e:
