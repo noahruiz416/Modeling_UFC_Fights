@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-This project collects every UFC fight since 1993 and trains a model that predicts who will win. The [README](README.md) describes the three model versions, the commands and each folder. The [contributor guide](.github/CONTRIBUTING.md) covers pull requests and what belongs in Git.
+This project collects every UFC fight since 1993 and trains a model that predicts who will win. The [README](README.md) describes the three model versions, the commands and where to find each part of the code. The [contributor guide](.github/CONTRIBUTING.md) covers pull requests and what belongs in Git.
 
 ## Rules
 
@@ -10,7 +10,7 @@ This project collects every UFC fight since 1993 and trains a model that predict
 - Select between experiments on 2017 to 2022. 2023 and later is the holdout, and is only for confirming a selected model.
 - Version 3 is the current model. Do not replace it without results on the same fights, and report a result that did not improve as well as one that did. The betting odds are still more accurate, so do not describe the model as beating them.
 - The figures in the README, the papers and the model card come from specific runs. Do not change a figure without running the code that produced it. [Maintenance](docs/maintenance.md) explains why some of them differ slightly.
-- Read the README section "What Did Not Help" before proposing a model. Archetypes, neural networks, XGBoost and a fight simulator have been tested.
+- Read the README section "What did not help" before proposing a model. Archetypes, neural networks, XGBoost and a fight simulator have been tested.
 - Record changes that a user would notice in the [release notes](docs/release-notes.md).
 
 ## Where to start

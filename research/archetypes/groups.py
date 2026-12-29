@@ -77,7 +77,7 @@ def main():
     people.sort_values(["archetype", "fighter"]).to_csv(HERE / "fighters.csv", index=False)
     print(f"land in own group: median {np.median(own):.2f}, 80%+ of the time {np.mean(own >= .8):.2f}, under half {np.mean(own < .5):.2f}")
 
-    pct, claims = pd.DataFrame(x).rank(pct=True).to_numpy() * 100, []
+    claims = []
     for kind, who in REPUTATIONS.items():
         for n in who.split(", "):
             i = max(np.where(names[t.index] == n.rstrip("*"))[0], key=lambda j: totals[j, 0])

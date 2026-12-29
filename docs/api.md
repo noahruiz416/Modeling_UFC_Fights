@@ -1,4 +1,4 @@
-# API Guide
+# API guide
 
 The API saves predictions in SQLite by default. Send `"save": false` to preview a matchup. To try the model without downloading fight data, use the [browser snapshot](../README.md#quick-start).
 
@@ -20,6 +20,7 @@ Allow about 30 seconds for startup. Open [the website](http://localhost:8000/) o
 curl localhost:8000/v1/predictions -H 'Content-Type: application/json' \
   -d '{"a": "Khabib Nurmagomedov", "b": "Alex Pereira", "app": "my-app"}'
 ```
+
 ```python
 import requests
 
@@ -27,6 +28,7 @@ r = requests.post("http://localhost:8000/v1/predictions",
                   json={"a": "Steve Garcia", "b": "Yair Rodriguez", "red": "b", "rounds": 5, "app": "my-app"}).json()
 print(r["a_win"], r["how"]["a"]["KO/TKO"], r["reasons"][0])
 ```
+
 ```javascript
 const r = await fetch('http://localhost:8000/v1/predictions', {
   method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -60,7 +62,7 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 | `model` | The exact model that answered. `3` is the version, followed by the last fight date it learned from |
 | `id` | Used to look up the prediction later or to add your pick |
 
-## Other Endpoints
+## Other endpoints
 
 | Endpoint | What it does |
 |---|---|
@@ -69,6 +71,7 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 | `GET /v1/predictions/{id}` | One saved prediction with its full original answer |
 | `DELETE /v1/predictions/{id}` | Delete a prediction, if the fight has not started |
 | `POST /v1/picks` | Your own pick on a saved prediction, with an optional paper bet |
+| `DELETE /v1/picks/{id}` | Remove your pick from a prediction, if the fight has not started |
 | `GET /v1/cards` | Upcoming cards with a prediction for each fight |
 | `GET /v1/fighters?q=` | Search for a fighter |
 | `GET /v1/fighters/{name}` | A fighter's style, fights, and rating after each one |
@@ -78,7 +81,8 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 
 The endpoints without `/v1`, such as `/fights` and `/datasets/{table}`, return the raw data. All of the endpoints can be tested at http://localhost:8000/docs.
 
-## What Gets Saved
+## What gets saved
+
 To back up the prediction database, stop the server and copy `data/ufc.db` (or the path set in `UFC_DB`). You can inspect it with any SQLite viewer.
 
 | Table | What it holds |
@@ -90,17 +94,20 @@ To back up the prediction database, stop the server and copy `data/ufc.db` (or t
 
 ### Grading rules
 
- - A prediction is never edited. Only the result is added.
- - Predictions made after the start don’t count. Without a known start time, the cutoff is the beginning of the fight date.
- - If a fight was predicted several times, only the last one before the fight counts.
- - Predictions cannot be deleted once the fight has started, and neither can the automatic ones for upcoming cards.
- - Picks lock when the card starts. If a fight had no start time, a pick made on the day of the fight or later is not counted.
+- A prediction is never edited. Only the result is added.
+- Predictions made after the start don’t count. Without a known start time, the cutoff is the beginning of the fight date.
+- If a fight was predicted several times, only the last one before the fight counts.
+- Predictions cannot be deleted once the fight has started, and neither can the automatic ones for upcoming cards.
+- Picks lock when the card starts. If a fight had no start time, a pick made on the day of the fight or later is not counted.
 
-## Putting It Online
+## Putting it online
+
 By default the server only accepts requests from your own computer. To allow other computers to connect, set a key first:
+
 ```bash
 UFC_API_KEY=pick-a-long-random-key python -m ufcdata serve --host 0.0.0.0 --update-hours 24
 ```
+
 Programs send the key in an `X-API-Key` header, and the website asks for it once. The server does not support HTTPS on its own, so it should be placed behind a host or proxy that does. Without HTTPS, other people on the network may be able to read the key.
 
 Anyone with the key can view and change all of the saved information, so the server is best suited for one person or a small group.

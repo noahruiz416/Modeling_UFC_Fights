@@ -24,7 +24,7 @@ PAIR = dict(depth=2, width=32, drop=.5, wd=3, inp="mix", sty=1, epochs=29)
 
 def by_year(fit):
     z = np.full(len(y), np.nan)
-    for year, train, test, w in folds():
+    for _, train, test, w in folds():
         z[test] = fit(train, test, w)
     return z
 
