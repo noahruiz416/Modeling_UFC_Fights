@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+In the API website’s fighter search, Escape dismisses pending results. A slow response can no longer replace a newer query. If the connection drops, press Enter to retry without losing the matchup.
+
+Use **Upcoming cards** above the fighter fields to search across events by fighter, event number, date or division. Results are grouped by date and event. Choose a bout to see its breakdown, then return to the same search. Clear the search to browse the selected card. Cards without announced fights are skipped.
+
 The snapshot now explains how to start a local server when opened directly and keeps matchup controls disabled until data loads. Fighter numbers identify the two search fields. Colors follow the assigned corner when you swap fighters, and a message explains how to restore the pick form. The finish breakdown explains why rounded percentages may not total 100%.
 
 Predictions still load when live results are unavailable. Adjusting rounds, weight or corners keeps an unsaved pick for the current fight. Swapping the fighters back restores the pick form in card order.

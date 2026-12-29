@@ -1,49 +1,47 @@
-# UFC Fight Predictor User Guide
+# Reading a UFC prediction
 
-## Summary
-This file contains information regarding the UFC fight predictor and how fight fans can use it to make predictions on UFC fights. Unlike the original project, you do not need to look up any stats, since the app already has them for every fighter.
+For a quick matchup, [run the snapshot](../README.md#quick-start). The snapshot includes fighter records and a copy of the schedule. Check the dates at the bottom of the page before relying on a card.
 
-### Making a Prediction
-To make a prediction follow these steps:
-  1. Type a name into the Red corner box and pick a fighter
-  2. Do the same for the Blue corner
-  3. Pick the weight class, number of rounds and who has the red corner. If you do not know the corner leave it on Not set
+## Find a fight
 
-The app will then show each fighter's chance of winning. Weight class and rounds only affect how the fight is likely to end, but the red corner does affect who wins.
+Open **Upcoming cards** above the fighter fields. **Search all cards** accepts a fighter, division, date or event number. Try `flyweight`. Each result shows the event and both fighters, so you can tell rematches apart.
 
-You can also go down to Upcoming cards and click on any fight to load it.
+Select a bout to load the matchup. Return to **Upcoming cards** to see the same results. **Clear** or Escape in the search field takes you back to the selected event. If all the scheduled events have passed, you can still compare fighters by name.
 
-### Prediction Interpretation
-There are three sections below the prediction:
-  - How it could end: the chance that each fighter wins by knockout, submission or decision. All six numbers add up to 100%
-  - Why the model leans that way: how much each area, such as Striking or Age, moves the prediction and towards which fighter
-  - Tale of the tape: the stats for both fighters, using UFC fights only
+For a hypothetical fight, select a name in **Fighter 1** and **Fighter 2**. Set the weight class and number of rounds. Those choices affect how the fight might end. The red corner also affects the win estimate because the UFC often assigns it to the higher-ranked fighter. Leave it unset if you don't know.
 
-For example, if the Age bar points toward the red fighter, we can interpret that as age pushing the model to predict that the red fighter wins.
+## Read the percentages
 
-### What Kind of Fighter
-Fighters with at least 5 UFC fights are assigned to one of six clusters of similar career stats: mauler, knockout artist, brawler, submission hunter, point fighter or technical kicker. The app also lists the three most similar fighters. A firm fit means that the fighter is placed in the same group in at least 80% of bootstrap samples, which redraw their own fights with replacement. A fair fit is 50% to 79%, and anything below that is loose.
+A fighter with a 60% win chance can still lose four times in ten. To see how often that happened in past predictions, open **Scoreboard → Calibration**.
 
-The group is only a description of the fighter. It is not used in the prediction, since it did not improve the results when I tested it.
+- **How it could end** splits each fighter’s chance across knockout, submission and decision. A 20% submission figure means a 20% chance of that fighter winning by submission across all outcomes. Rounding can put the six displayed figures a point above or below 100%.
+- **Why the model leans that way** shows which fighter benefits from each factor. If Age points toward the underdog, age helped their estimate even though the other fighter remains the favorite.
+- **Tale of the tape** compares UFC statistics. Treat the numbers cautiously for fighters with fewer than three UFC fights. If both lack usable records, the app leaves the prediction blank.
 
-### My Picks
-When you load an upcoming fight you can save your own pick, along with your percentage, a paper bet and who the other apps picked. Once the fight is over, your record will appear under My picks. A paper bet keeps the odds from when you saved it, and picks lock once the card starts.
+### Fighter styles
 
-### Scoreboard
-This compares the model to the betting odds and to other apps. You can also see what would have happened if you bet on every fight where the model and the odds disagree.
+After five UFC fights, a fighter can appear in one of six groups based on career statistics. The app also shows three similar fighters. These comparisons don't affect the pick.
 
-### Experiments
-This shows every version of the model that I tested and how much each idea helped. Two names come up often:
-  - Version 2 is the previous model. It uses 29 features built only from earlier UFC fights
-  - Version 3 is the current model. It adds 34 features that adjust for the strength of past opponents, include fights outside the UFC, and encode who has the red corner
+The fit describes how often a fighter lands in the same group when their fights are resampled with replacement. Firm means at least 80%, fair means 50% to 79%, and loose means below 50%.
 
-Log loss is the main metric. It measures the quality of the probabilities and not only of the picks, and lower is better.
+### Retired fighters
 
-### Retired Fighters
-Retired fighters can be matched up as well. If a fighter has not fought in around three years, the model uses their age, time off and ratings from shortly after their last UFC fight. Fights in other promotions after that are not counted. A fighter who is booked for an upcoming card is always rated as of today, since their time away is part of the matchup.
+After roughly three years away, an unbooked fighter gets an estimate based on their age, inactivity and ratings six months after their last UFC fight. Later appearances in other promotions don't count toward that estimate. For a scheduled return, the time away counts.
 
-### Precautions when using the tool
-I would recommend using the model on fighters who have at least 3 fights in the UFC. The app will let you know if a fighter has less than that. If the model has no record for either fighter, there is no prediction.
+## Save a pick
 
-## Running Your Own Copy
-`python -m ufcdata serve` starts a version of this app that saves everything to a database, shows the rating history of each fighter, and answers other programs. The [API Guide](api.md) covers how to start it, call it and put it online.
+Open a scheduled bout and choose a winner under **Your pick**. You can add your own probability, a paper bet or another app’s pick. Select **Save pick** before the card starts. If you've swapped the fighters, select **Swap** again to restore the official order and the form.
+
+A paper bet keeps the quoted odds when you save it. Changing the side or amount places it again. The card start locks picks. **My picks** shows the outcome once your snapshot includes the result.
+
+If your picks seem to be missing, check the browser profile and address. `localhost:8080` and `127.0.0.1:8080` have separate storage. Clearing site data also clears your picks.
+
+## Compare results
+
+**Scoreboard** compares predictions with betting odds and other apps. The paper betting chart uses hypothetical $10 stakes. **Experiments** compares model versions. Lower log loss means the probabilities fit the outcomes better. A confident wrong pick carries a particularly large penalty.
+
+See the [model comparison](model-comparison.md) for the fights and training dates behind those figures.
+
+## Running your own copy
+
+The [full server](api.md) adds fighter histories and a SQLite database. Its **Predict** page previews a matchup. Choose **Save prediction** to keep it under **Saved**. The server and the snapshot keep separate records.
