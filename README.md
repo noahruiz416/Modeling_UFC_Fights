@@ -1,5 +1,9 @@
 # MMA Analytics
 
+[![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnoahruiz416%2Fmma-analytics%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=59636e)](docs/release-notes.md)
+[![Model v3](https://img.shields.io/badge/model-v3-59636e)](#results)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0f766e)](pyproject.toml)
+
 MMA Analytics estimates how likely each fighter is to win a UFC matchup by knockout, submission or decision. It uses fight records going back to 1993.
 
 You can try the model with the files in this repository. The [full server](#run-the-full-app) adds an API, fighter rating histories and a database for grading predictions.
