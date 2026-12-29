@@ -8,7 +8,7 @@
 
 Choose two fighters to see their win probabilities and how earlier performances affect the prediction. The model uses records dating back to 1993. On the published comparison set, betting odds still picked more winners.
 
-![An update builds fight tables for the API. A matchup request uses those tables to predict the winner and saves the prediction in SQLite.](docs/images/how-it-works.svg)
+![MMA Analytics builds tables from earlier fights. The V3 API uses them to predict a matchup and saves results in SQLite by default. The browser demo uses a separate snapshot.](docs/images/how-it-works.svg)
 
 - [Quick start](#quick-start) · Explore the saved predictions without downloading fight data.
 - [Run the full app](#run-the-full-app) · Request a prediction from the [REST API](docs/api.md).
@@ -16,26 +16,28 @@ Choose two fighters to see their win probabilities and how earlier performances 
 
 ## Quick Start
 
-**Explore the bundled predictions** with Python 3.10+ from the repository root. This serves the saved snapshot without downloading fight data or training a model.
-
-```bash
-python -m http.server 8080 --bind 127.0.0.1 -d app
-```
-
-Open [localhost:8080](http://localhost:8080). Press Ctrl+C to stop.
-
-**Develop locally** in a virtual environment. The test suite skips checks that need missing data.
+**Try the bundled predictions** with Git and Python 3.10+. You can skip the first two commands if you are already in the repository root. The snapshot runs without installing dependencies, downloading fight data or training a model.
 
 ```bash
 git clone https://github.com/noahruiz416/mma-analytics.git
 cd mma-analytics
-python -m venv .venv
+python3 -m http.server 8080 --bind 127.0.0.1 -d app
+```
+
+Open [localhost:8080](http://localhost:8080). In **Fighter 1**, search for Khabib Nurmagomedov and select his name. Choose Alex Pereira in **Fighter 2** to compare their chances. Press Ctrl+C in the terminal to stop the server.
+
+To save a pick, choose a fight under **Upcoming cards** before it starts. Return to the same browser profile, hostname and port to see your picks. Switching from `localhost` to `127.0.0.1` opens separate browser storage. The full app below stores picks separately in SQLite.
+
+**Develop locally** from the same repository root. Install Node.js 24 to run the website tests. The test suite skips checks that need missing data.
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`.
+On Windows PowerShell, use `py` in place of `python3` and activate with `.venv\Scripts\Activate.ps1`.
 
 ## How It Works
 

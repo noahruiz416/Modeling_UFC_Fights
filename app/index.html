@@ -28,6 +28,10 @@ label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
 .box li[aria-selected=true],.box li:hover{background:var(--panel)}
 .stage{position:relative;color:#fff;background:var(--bluefield);overflow:hidden}
 .field{position:absolute;inset:0;background:var(--redfield);clip-path:polygon(0 0,calc(var(--p)*1% + 28px) 0,calc(var(--p)*1% - 28px) 100%,0 100%);transition:clip-path .5s}
+#matchup[data-red="b"] .stage{background:var(--redfield)}
+#matchup[data-red="b"] .field{background:var(--bluefield)}
+#matchup[data-red="b"] .half i{background:var(--red)}
+#matchup[data-red="b"] .half:first-child i{background:var(--blue)}
 .stage .wrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:24px;min-height:clamp(290px,42vh,430px);padding-block:28px;align-content:space-between}
 .stage .r{text-align:right}
 .stage .name{font-size:clamp(30px,6.4vw,76px);overflow-wrap:break-word;padding-bottom:.14em}
@@ -84,9 +88,9 @@ a{color:inherit}
 <div class="view" id="fights">
 <section id="matchup">
   <div class="wrap pick">
-    <div class="box"><label for="qa">Red corner</label><input id="qa" role="combobox" aria-expanded="false" aria-controls="la" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search fighters"><ul id="la" role="listbox" aria-label="Fighters" hidden></ul></div>
-    <button id="swap" type="button">Swap</button>
-    <div class="box"><label for="qb">Blue corner</label><input id="qb" role="combobox" aria-expanded="false" aria-controls="lb" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search fighters"><ul id="lb" role="listbox" aria-label="Fighters" hidden></ul></div>
+    <div class="box"><label for="qa">Fighter 1</label><input id="qa" disabled role="combobox" aria-expanded="false" aria-controls="la" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search fighters"><ul id="la" role="listbox" aria-label="Fighters" hidden></ul></div>
+    <button id="swap" disabled type="button">Swap</button>
+    <div class="box"><label for="qb">Fighter 2</label><input id="qb" disabled role="combobox" aria-expanded="false" aria-controls="lb" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search fighters"><ul id="lb" role="listbox" aria-label="Fighters" hidden></ul></div>
   </div>
   <div class="stage" id="stage" style="--p:50"><div class="field"></div><div class="wrap">
     <div><div class="name" id="na">Loading</div><p id="ra"></p></div><div class="r"><div class="name" id="nb"></div><p id="rb"></p></div>
@@ -95,14 +99,15 @@ a{color:inherit}
   </div></div>
   <div class="wrap">
     <div class="opts">
-      <div><label for="cls">Weight class</label><select id="cls"></select></div>
-      <div><label for="rds">Scheduled rounds</label><select id="rds"><option value="3">3 rounds</option><option value="5">5 rounds</option></select></div>
-      <div><label for="cor">Red corner</label><select id="cor"></select></div>
+      <div><label for="cls">Weight class</label><select id="cls" disabled></select></div>
+      <div><label for="rds">Scheduled rounds</label><select id="rds" disabled><option value="3">3 rounds</option><option value="5">5 rounds</option></select></div>
+      <div><label for="cor">Red corner</label><select id="cor" disabled></select></div>
       <p class="note">Class and rounds only change how the fight is likely to end. The UFC usually gives the red corner to the higher-ranked fighter, so the corner does move the pick.</p>
     </div>
+    <p id="pickorder" role="status" hidden>Swapping fighters hides the pick form. Select Swap again to return to the official card order and see your pick.</p>
     <form class="mine" id="mine" hidden></form>
     <div class="cols">
-      <div><div><h3>How it could end</h3><p class="note">Chance of each result. All six add up to 100%.</p><div id="how"></div></div>
+      <div><div><h3>How it could end</h3><p class="note">Each chance is rounded, so the six percentages may not total 100%.</p><div id="how"></div></div>
       <div><h3>Why the model leans that way</h3><p class="note">Roughly how many points each area moves the win chance, and toward whom.</p><div id="why"></div></div>
       <div class="arch"><h3>What kind of fighter</h3><p class="note">Fighters with similar career stats, sorted into six groups. The groups are descriptive and do not change the prediction.</p><div id="arch"></div></div></div>
       <div><h3>Tale of the tape</h3><p class="note">UFC fights only.</p><table class="tape"><tbody id="tape"></tbody></table></div>
@@ -203,6 +208,7 @@ function draw(){
   $('ra').textContent=sub(a)+kind(a);$('rb').textContent=sub(b)+kind(b);
   $('arch').innerHTML=archetype(a)+archetype(b);
   $('pa').textContent=blank?'?':pa+'%';$('pb').textContent=blank?'?':100-pa+'%';
+  $('matchup').dataset.red=S.red===-1?'b':S.red===1?'a':'';
   $('stage').style.setProperty('--p',blank?50:r.p*100);
   const say=[],fav=r.p>=.5?a:b,top=Math.max(pa,100-pa);
   if(blank)say.push('Neither fighter has a record the model can use, so it cannot make a prediction.');
@@ -264,7 +270,9 @@ $('mine').addEventListener('input',()=>{draftBout=S.f});
 function drawMine(p,sa,sb){
   const box=$('mine'),hit=S.f&&findBout(S.f);
   // Pick sides refer to the original card order.
-  box.hidden=!hit||hit.f.a_id!==S.a;
+  const reversed=!!hit&&hit.f.a_id!==S.a;
+  $('pickorder').hidden=!reversed;
+  box.hidden=!hit||reversed;
   if(!hit||draftBout!==S.f)draftBout=null;
   if(box.hidden)return;
   const {c,f}=hit,m=pick(f)||{},o=f.odds,closed=Date.now()>=Date.parse(c.start),opt=(v,cur)=>`<option value="">No pick</option><option value="a"${cur==='a'?' selected':''}>${esc(sa)}</option><option value="b"${cur==='b'?' selected':''}>${esc(sb)}</option>`;
@@ -385,22 +393,35 @@ $('cls').addEventListener('change',e=>{S.limit=+e.target.value;draw()});
 $('rds').addEventListener('change',e=>{S.rounds=+e.target.value;draw()});
 $('swap').addEventListener('click',()=>{[S.a,S.b]=[S.b,S.a];S.red=-(S.red||0);draw()});
 $('cor').addEventListener('change',e=>{S.red=+e.target.value;draw()});$('edge').addEventListener('change',drawBank);
-$('mine').addEventListener('submit',savePick);$('mine').addEventListener('click',e=>{if(e.target.id==='mdel')dropPick()});addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+$('mine').addEventListener('submit',savePick);$('mine').addEventListener('click',e=>{if(e.target.id==='mdel')dropPick()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){card=+b.dataset.i;const x=$('chips').scrollLeft;drawCards();$('chips').scrollLeft=x;$('chips').children[card].focus()}});
 $('bouts').addEventListener('click',e=>{const b=e.target.closest('button');if(b){loadBout(C[card],C[card].fights[+b.dataset.i]);$('matchup').scrollIntoView();$('qa').focus({preventScroll:true})}});
 $('past').addEventListener('input',()=>{shown=12;drawLog()});$('more').addEventListener('click',()=>{shown+=25;drawLog()});
 const calSize=new ResizeObserver(()=>{drawCal();drawBank()});calSize.observe($('cal'));
 
 async function start(){
+  if(location.protocol==='file:'){
+    $('na').textContent='Start a local server';
+    $('say').textContent='From the mma-analytics folder, run python3 -m http.server 8080 --bind 127.0.0.1 -d app and open http://localhost:8080.';
+    return;
+  }
+  let failed=false;
   try{
-    let fs;[[M],fs,C,R,X,[K],L]=await Promise.all([load('model.json'),load('fighters.json',n=>{if(!M||!F)$('say').textContent=`Fetching fighters, ${(n/1e6).toFixed(1)} MB so far.`}),load('cards.json'),load('record.json'),load('experiments.json'),load('compare.json'),loadLive()]);F=fs;
-  }catch(e){$('na').textContent='Could not load';$('say').textContent='The fighter data did not load. Reload the page to try again.';return}
+    let fs;[[M],fs,C,R,X,[K],L]=await Promise.all([load('model.json'),load('fighters.json',n=>{if(!failed)$('say').textContent=`Fetching fighters, ${(n/1e6).toFixed(1)} MB so far.`}),load('cards.json'),load('record.json'),load('experiments.json'),load('compare.json'),loadLive()]);F=fs;
+  }catch(e){
+    failed=true;
+    $('na').textContent='Could not load';
+    $('say').textContent='The prediction data did not load. Check that the server is running from the app folder and reload the page.';
+    return;
+  }
   for(const f of F){byId[f.id]=f;f.key=plain(f.name+' '+(f.nick||''))}
   for(const r of R)r.key=plain(r[1]+' '+r[2]+' '+r[3]);
   C=C.filter(c=>toDay(c.date)>=today);
   combo('a');combo('b');
   if(C.length)loadBout(C[0],C[0].fights[0]);
   else{const f=F.find(f=>byId[f.opp]);S={a:f.id,b:f.opp,limit:f.limit||170,rounds:3};draw()}
+  for(const id of ['qa','qb','swap','cls','rds'])$(id).disabled=false;
+  addEventListener('hashchange',()=>{route();scrollTo(0,0)});
   drawCards();drawRecord();drawExp();drawPicks();drawLive();route();openStore();
   $('built').textContent=`Results through ${nice(M.trained_through)}. Upcoming cards as of ${nice(M.built)}. Fight stats from ufcstats.com, by way of the scrape_ufc_stats project. Records elsewhere, cards and most odds from ESPN. Not affiliated with the UFC.`;
 }
