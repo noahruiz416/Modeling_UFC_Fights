@@ -10,7 +10,7 @@ APP = Path(__file__).parent.parent / "app"
 pytestmark = pytest.mark.skipif(not (APP / "fighters.json").exists() or not shutil.which("node"),
                                 reason="needs node and python -m ufcdata update")
 PAGE = r"""
-const fs=require('fs'),vm=require('vm'),[,app,cfg]=process.argv,{files,picks,now,protocol,swap}=JSON.parse(cfg),els={};
+const fs=require('fs'),vm=require('vm'),[,app,cfg]=process.argv,{files,picks,now,protocol,swap,queries}=JSON.parse(cfg),els={};
 const el=()=>({textContent:'',innerHTML:'',value:'',hidden:false,style:{setProperty(){}},children:[],clientWidth:0,dataset:{},
   addEventListener(type,handler){this[type]=handler},setAttribute(){},removeAttribute(){},closest:()=>null});
 const get=id=>els[id]??=el(),D=Date,off=now?D.parse(now)-D.now():0;
@@ -29,12 +29,21 @@ setTimeout(()=>{
     result.order=[state()];
     for(let i=0;i<2;i++){get('swap').click();result.order.push(state())}
   }
+  if(queries){
+    const search=get('boutquery');
+    result.searches=queries.map(query=>{
+      search.value=query;
+      search.input();
+      return {message:get('cardnote').textContent,html:get('bouts').innerHTML,browsing:!get('chips').hidden};
+    });
+  }
   console.log(JSON.stringify(result));
 },1500)"""
 
 
-def page(files=None, picks=None, now=None, *, protocol="http:", swap=False) -> dict:
-    cfg = json.dumps({"files": files or {}, "picks": picks, "now": now, "protocol": protocol, "swap": swap})
+def page(files=None, picks=None, now=None, *, protocol="http:", swap=False, queries=None) -> dict:
+    cfg = json.dumps({"files": files or {}, "picks": picks, "now": now, "protocol": protocol, "swap": swap,
+                      "queries": queries})
     r = subprocess.run(["node", "-e", PAGE, str(APP), cfg], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
@@ -42,6 +51,7 @@ def page(files=None, picks=None, now=None, *, protocol="http:", swap=False) -> d
 
 def test_the_app_still_opens_when_every_saved_card_is_over():
     p = page(now="2050-01-01T12:00:00Z")
+    assert "No upcoming fights" in p["cardnote"]
     assert p["na"] and p["nb"] and p["pa"].endswith("%") and p["built"].startswith("Results through")
 
 
@@ -86,3 +96,24 @@ def test_swapping_a_card_fight_tracks_the_corner_and_explains_the_hidden_form():
     p = page(now=cards[0]["date"][:4] + "-01-01T00:00:00Z", swap=True)
     assert p["ready"]
     assert p["order"] == [["a", False, True], ["b", True, False], ["a", False, True]]
+
+
+def test_card_search_groups_fights_and_ignores_headliner_names_in_event_titles():
+    # Reuse existing fighter IDs so the matchup panel can render the first fixture.
+    fighters = json.loads((APP / "fighters.json").read_text())[:2]
+    bout = dict(a_id=fighters[0]["id"], b_id=fighters[1]["id"], a="One", b="Two",
+                weight_class="Flyweight", rounds=3, p=0.6, limit=125)
+    cards = [
+        dict(event="Unannounced", date="2030-01-01", fights=[]),
+        dict(event="UFC 400: One vs. Two", date="2030-01-02", fights=[dict(bout, cid="1")]),
+        dict(event="UFC 401: José vs. Roy", date="2030-01-09", fights=[
+            dict(bout, cid="2", a="José", b="Roy"), dict(bout, cid="3", a="Lee", b="Four")]),
+    ]
+    p = page({"cards.json": cards}, now="2029-12-31T12:00:00Z",
+             queries=["jose", "401 flyweight", "flyweight", "no such fighter", ""])
+    fighter, event, division, empty, restored = p["searches"]
+    assert "1 fight on 1 card" in fighter["message"] and 'data-cid="2"' in fighter["html"]
+    assert "2 fights on 1 card" in event["message"]
+    assert "3 fights on 2 cards" in division["message"] and division["html"].count("<h3>") == 2
+    assert not empty["html"] and "No matching fights" in empty["message"]
+    assert restored["browsing"] and restored["html"] == p["bouts"]

@@ -33,22 +33,75 @@ function searchBox(side, value) {
   return `<div class="box"><label for="q${side}">${side === 'a' ? 'First fighter' : 'Second fighter'}</label><input id="q${side}" role="combobox" aria-expanded="false" aria-controls="l${side}" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search fighters" value="${esc(value)}"><ul id="l${side}" role="listbox" aria-label="Fighters" hidden></ul></div>`;
 }
 function combo(side, onPick) {
-  const q = $('q' + side), l = $('l' + side); let hits = [], at = 0, turn = 0, timer, old = false, shown = q.value;
+  const q = $('q' + side), l = $('l' + side); let hits = [], at = 0, turn = 0, timer, old = false;
   const close = () => { l.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant') };
   const draw = () => {
     l.innerHTML = hits.length ? hits.map((f, i) => `<li role="option" id="${side}${i}" aria-selected="${i === at}" data-i="${i}">${esc(f.name)}<small>${esc([f.womens ? "Women's " + (f.weight_class || '').toLowerCase() : f.weight_class, f.record, f.last_fight ? 'last fought ' + f.last_fight.slice(0, 4) : 'UFC debut'].filter(Boolean).join(', '))}</small></li>`).join('') : '<li aria-disabled="true">No fighter by that name</li>';
     l.hidden = false; q.setAttribute('aria-expanded', 'true');
+    if (!hits.length) q.removeAttribute('aria-activedescendant');
     if (hits.length) { q.setAttribute('aria-activedescendant', side + at); l.children[at]?.scrollIntoView({ block: 'nearest' }) }
   };
-  const find = async text => { const t = ++turn; try { const d = await api('/fighters?limit=12&q=' + encodeURIComponent(text)); if (t === turn && document.activeElement === q) { hits = d; at = 0; old = false; draw(); return true } } catch (e) { if (t === turn) fail(e) } };
-  const pick = i => { if (!hits[i]) return; turn++; clearTimeout(timer); shown = q.value = hits[i].name; close(); onPick(hits[i]) };
-  q.onfocus = () => { q.select(); find('') };
-  q.oninput = () => { clearTimeout(timer); old = true; timer = setTimeout(() => find(q.value), 120) };
-  q.onblur = () => { clearTimeout(timer); turn++; setTimeout(close, 120); q.value = shown };
+  // Invalidate requests as soon as the text changes, before the debounce expires.
+  function reset() {
+    clearTimeout(timer);
+    turn++;
+    hits = [];
+    old = false;
+    close();
+  }
+  async function find(text) {
+    const t = ++turn;
+    try {
+      const data = await api('/fighters?limit=12&q=' + encodeURIComponent(text));
+      if (t !== turn || document.activeElement !== q) return false;
+      hits = data;
+      at = 0;
+      old = false;
+      draw();
+      return true;
+    } catch (e) {
+      if (e.key || t !== turn || document.activeElement !== q) return false;
+      hits = [];
+      old = true;
+      draw();
+      l.innerHTML = '<li aria-disabled="true">Could not load fighters. Press Enter to retry.</li>';
+      return false;
+    }
+  }
+  function pick(i) {
+    const fighter = hits[i];
+    if (!fighter) return;
+    reset();
+    q.value = fighter.name;
+    onPick(fighter);
+  }
+  q.onfocus = () => { q.select(); old = true; find('') };
+  q.oninput = () => {
+    reset();
+    old = true;
+    timer = setTimeout(() => find(q.value), 120);
+  };
+  q.onblur = () => { reset(); q.value = S[side]?.name || '' };
   q.onkeydown = e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) { at = (at + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; draw() } }
-    else if (e.key === 'Enter' && old) { e.preventDefault(); clearTimeout(timer); find(q.value).then(ok => ok && pick(0)) }  // the list is for what was typed before
-    else if (e.key === 'Enter' && !l.hidden) { e.preventDefault(); pick(at) } else if (e.key === 'Escape') { close(); q.value = shown }
+    if (e.isComposing) return;
+    if (e.key === 'Escape') {
+      reset();
+      q.value = S[side]?.name || '';
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (hits.length) {
+        at = (at + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
+        draw();
+      } else if (l.hidden) {
+        clearTimeout(timer);
+        find(q.value);
+      }
+    } else if (e.key === 'Enter' && (old || !l.hidden)) {
+      e.preventDefault();
+      clearTimeout(timer);
+      if (old) find(q.value).then(ok => ok && pick(0));
+      else pick(at);
+    }
   };
   l.onmousedown = e => { e.preventDefault(); const li = e.target.closest('[data-i]'); if (li) pick(+li.dataset.i) };
 }
@@ -84,7 +137,7 @@ function drawAnswer(r) {
   const name = f => `<div class="name"><a href="#/fighter/${esc(f.id)}">${esc(f.name)}</a></div><p>${sub(f)}</p>`;
   const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
   // Changing an option redraws the page, so keep what was typed and where the focus was
-  const who = r.a.id + r.b.id, same = $('save')?.dataset.who === who, focus = document.activeElement.id;
+  const who = JSON.stringify([r.a.id, r.b.id]), same = $('save')?.dataset.who === who, focus = document.activeElement.id;
   const typed = same ? ['side', 'mine', 'stake', 'odds', 'memo'].map(i => [i, $(i).value]) : [];
   $('out').innerHTML = `<div class="stage" style="--p:${r.a_win * 100}"><div class="field"></div><div class="in"><div>${name(r.a)}</div><div class="r">${name(r.b)}</div><div class="big">${pct(r.a_win)}</div><div class="big r">${100 - Math.round(r.a_win * 100)}%</div><p class="say" aria-live="polite">${esc(say)}</p></div></div>
   <div class="opts">${S.cid ? `<p class="note">${esc(r.event)}, ${day(r.date)}. ${esc(r.weight_class || '')}, ${r.rounds} rounds.${r.odds ? ` ${esc(r.odds.book)}: ${american(r.odds.a)} / ${american(r.odds.b)}.` : ''}</p>` :
@@ -92,7 +145,7 @@ function drawAnswer(r) {
   <form class="card" id="save" data-who="${esc(who)}"><div class="all"><h2>Save it</h2><p class="note">The prediction will be saved and graded after the fight. Adding your own pick is optional.</p></div>
    <div><label for="side">Your pick</label><select id="side">${opt('', 'No pick', true)}${opt('a', sa)}${opt('b', sb)}</select></div><div><label for="mine">Your chance, %</label><input id="mine" inputmode="decimal" placeholder="60"></div><div><label for="stake">Paper bet, $</label><input id="stake" inputmode="decimal" placeholder="50"></div><div><label for="odds">Odds</label><input id="odds" placeholder="+150 or 2.5"></div>
    <div class="all"><label for="memo">Note</label><input id="memo" maxlength="500"></div><div class="do all"><button class="solid">Save prediction</button><span id="said" aria-live="polite"></span></div></form>
-  <div class="cols"><div><h2>How it could end</h2><p class="note">All six add up to 100%. It goes to a decision ${pct(r.goes_to_decision)} of the time.</p>${heads}${how.map(m => row(HOW[m], r.how.a[m], r.how.b[m], pct(r.how.a[m]), pct(r.how.b[m]), mh)).join('')}</div>
+  <div class="cols"><div><h2>How it could end</h2><p class="note">Chance of a decision: ${pct(r.goes_to_decision)}. Rounding can put the total above or below 100%.</p>${heads}${how.map(m => row(HOW[m], r.how.a[m], r.how.b[m], pct(r.how.a[m]), pct(r.how.b[m]), mh)).join('')}</div>
    <div><h2>Why the model leans that way</h2><p class="note">Roughly how many points each area moves the win chance.</p>${heads}${r.reasons.map(x => { const a = x.toward === 'a', v = '+' + (x.points < 1 ? x.points.toFixed(1) : Math.round(x.points)); return row(x.area, a ? x.points : 0, a ? 0 : x.points, a ? v : '', a ? '' : v, mw) }).join('')}</div>
    <div><h2>What kind of fighters</h2><p class="note">Fighters are sorted into six groups with similar career stats. The groups do not change the prediction.</p>${kind(r.a)}${kind(r.b)}</div></div>`;
   if (!S.cid) {
