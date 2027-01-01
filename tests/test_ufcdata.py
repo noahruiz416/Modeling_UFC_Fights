@@ -142,6 +142,16 @@ def test_one_sided_missing_bio_is_blanked_on_both_sides():
     assert got["a_stance"] is None and got["diff_height_in"] == -1
 
 
+def test_an_unknown_stance_is_not_orthodox():
+    def pair(a, b):
+        day = pd.Timestamp("2020-01-01")
+        return features.pair_features(*(features.snapshot(features.State(), {"stance": s}, day) for s in (a, b)), a, b)
+    assert pair("Southpaw", "Orthodox")["diff_southpaw"] == 1 and pair("Orthodox", "Orthodox")["diff_southpaw"] == 0
+    for a, b in (("Southpaw", None), (None, "Southpaw"), (float("nan"), "Orthodox"), (None, None)):
+        got = pair(a, b)
+        assert all(pd.isna(got[f"{p}_southpaw"]) for p in ("a", "b", "diff")), (a, b)
+
+
 def test_deduction_notes_are_stripped_from_judge_names():
     raw = "Point Deducted: Low Blows by PrangleyCecil Peoples"
     assert clean._judge_name(raw, ("Trevor Prangley", "Al Ape")) == "Cecil Peoples"

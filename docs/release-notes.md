@@ -6,6 +6,8 @@ A prediction with a `date` other than that of the booked fight is no longer save
 
 Security changes for a server with a key: `/docs` is off, `/v1/health` no longer shows the error of a failed update, requests are limited to 1 MB, and the website has a Content-Security-Policy. The Docker container no longer runs as root. If you have volumes from an earlier version, [give them to the new user](api.md#putting-it-online) before you start it.
 
+A fighter whose stance is unknown no longer counts as not being a southpaw. The chance of winning changes by at most 1.6 percentage points, and by much less for most fights. The [model card](model-card.md#unitary-results) has the results. The predictions in `app/` get the change with the next update, and the saved predictions stay as they were.
+
 A damaged page from another prediction app can no longer hold up the server during an update.
 
 In the API website’s fighter search, Escape dismisses pending results. A slow response can no longer replace a newer query. If the connection drops, press Enter to retry without losing the matchup.

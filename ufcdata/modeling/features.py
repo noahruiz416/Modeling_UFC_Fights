@@ -115,7 +115,7 @@ def snapshot(s: State, bio: dict, date: pd.Timestamp) -> dict:
         "over_33": max((date - dob).days / 365.25 - 33, 0) if pd.notna(dob) else NAN,
         "long_layoff": float(s.last_date is not None and (date - s.last_date).days > 420),
         "recent_ko_loss": float(s.last_ko_loss is not None and (date - s.last_ko_loss).days < 400),
-        "southpaw": float(bio.get("stance") == "Southpaw"),
+        "southpaw": float(bio["stance"] == "Southpaw") if pd.notna(bio.get("stance")) else NAN,
     }
 
 
@@ -169,7 +169,7 @@ def pair_features(fa: dict, fb: dict, stance_a, stance_b) -> dict:
     # Profiles get filled in later for fighters who stick around, so having only ONE side's reach
     # missing predicts a loss (that side wins ~16% of the time). Blank both sides so the gap
     # can't act as a label.
-    for k in ("age", "height_in", "reach_in", "over_33"):
+    for k in ("age", "height_in", "reach_in", "over_33", "southpaw"):
         if pd.isna(fa[k]) or pd.isna(fb[k]):
             fa[k] = fb[k] = NAN
     if pd.isna(stance_a) or pd.isna(stance_b):
