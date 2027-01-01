@@ -45,7 +45,7 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 | `red` | `"a"` or `"b"`, if you know who has the red corner |
 | `rounds` | 3 or 5. The default is 3 |
 | `weight_class` | The default is the heavier of the two fighters' usual classes |
-| `date` | The day of the fight. The default is today |
+| `date` | The day of the fight. The default is today. If the fighters are booked for a different day, this is a separate what-if: it gets no event or odds, and it does not count in the record |
 | `app` | A name for your program, so you can find its predictions later |
 | `save` | Set this to `false` if the prediction should not be saved |
 
@@ -97,6 +97,7 @@ To back up the prediction database, stop the server and copy `data/ufc.db` (or t
 - A prediction is never edited. Only the result is added.
 - Predictions made after the start don’t count. Without a known start time, the cutoff is the beginning of the fight date.
 - If a fight was predicted several times, only the last one before the fight counts.
+- A what-if does not count: a `date` more than two days from the fight, a `date` other than that of the booking, or the corners of a booked fight the other way round.
 - Predictions cannot be deleted once the fight has started, and neither can the automatic ones for upcoming cards.
 - Picks lock when the card starts. If a fight had no start time, a pick made on the day of the fight or later is not counted.
 
@@ -110,6 +111,8 @@ UFC_API_KEY=pick-a-long-random-key python -m ufcdata serve --host 0.0.0.0 --upda
 
 Programs send the key in an `X-API-Key` header, and the website asks for it once. The server does not support HTTPS on its own, so it should be placed behind a host or proxy that does. Without HTTPS, other people on the network may be able to read the key.
 
+With a key, the interactive docs at `/docs` are off, because they load scripts from another site, and those could read the key that the website saved. Use them on your own computer without a key. A request can be at most 1 MB. If an update fails, `/v1/health` only says so, and the reason is in the log of the server.
+
 Anyone with the key can view and change all of the saved information, so the server is best suited for one person or a small group.
 
 | Setting | What it does |
@@ -120,5 +123,13 @@ Anyone with the key can view and change all of the saved information, so the ser
 | `UFC_UPDATE_HOURS` | Same as `--update-hours` |
 
 There is also a `Dockerfile` and a `compose.yaml`. Run `UFC_API_KEY=... docker compose up -d` to build and start it. The first start takes a few minutes because it downloads the data.
+
+The container runs as the user `ufc` and not as root. If your volumes come from an earlier version, give them to this user once:
+
+```bash
+UFC_API_KEY=... docker compose run --rm --user root ufc chown -R ufc data ledger app
+```
+
+`requirements.lock` has the exact packages of the image. To renew it, run `uv pip compile pyproject.toml --generate-hashes --python-version 3.13 --universal --no-header -o requirements.lock`.
 
 Only one update can run at a time. If you run `python -m ufcdata update` while the server is updating, it will stop with a message and change nothing. If the server is started during an update, it will wait for the update to finish.

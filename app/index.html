@@ -283,7 +283,7 @@ const division=f=>f.womens?'Women’s '+f.weight_class.toLowerCase():f.weight_cl
 function boutButton(f){
   const a=byId[f.a_id],b=byId[f.b_id],none=!known(a)&&!known(b),p=pct(f.p),o=f.odds,m=pick(f),t=(n,w)=>w?`<b>${n}</b>`:n;
   const thin=fights(a)<3||fights(b)<3;
-  return `<button type="button" class="bout" data-cid="${esc(f.cid)}" aria-current="${f.cid===S.f}"><span>${t(esc(f.a),!none&&p>50)}</span><span class="e">${t(esc(f.b),!none&&p<50)}</span>${none?'':`<span class="bar"><i style="width:${f.p*100}%"></i><i></i></span><span>${p}%</span><span class="e">${100-p}%</span>`}<small>${esc(division(f))}, ${f.rounds} rounds${none?'. No record to go on, so no pick':thin?'. Little UFC history':''}${o?`<br>${esc(o.book)}: ${pct(o.p)}% – ${100-pct(o.p)}% (${am(o.a)}, ${am(o.b)})`:''}${m&&m.side?`<br>Your pick: ${esc(m.side==='a'?m.a:m.b)}`:''}</small></button>`;
+  return `<button type="button" class="bout" data-cid="${esc(f.cid)}" aria-current="${f.cid===S.f}"><span>${t(esc(f.a),!none&&p>50)}</span><span class="e">${t(esc(f.b),!none&&p<50)}</span>${none?'':`<span class="bar"><i style="width:${f.p*100}%"></i><i></i></span><span>${p}%</span><span class="e">${100-p}%</span>`}<small>${esc(division(f))}, ${esc(f.rounds)} rounds${none?'. No record to go on, so no pick':thin?'. Little UFC history':''}${o?`<br>${esc(o.book)}: ${pct(o.p)}% – ${100-pct(o.p)}% (${am(o.a)}, ${am(o.b)})`:''}${m&&m.side?`<br>Your pick: ${esc(m.side==='a'?m.a:m.b)}`:''}</small></button>`;
 }
 function drawCards(){
   if(!C.length){

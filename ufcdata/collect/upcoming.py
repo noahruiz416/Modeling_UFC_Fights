@@ -19,9 +19,10 @@ def cards(events: list[dict]) -> list[dict]:
                 continue
             wc = c.get("type", {}).get("abbreviation") or ""
             womens, cls = wc.startswith("W "), wc.removeprefix("W ")
+            rounds = c.get("format", {}).get("regulation", {}).get("periods")
             fights.append({"cid": c["id"], "a": names[0], "b": names[1], "a_espn": k[0]["id"], "b_espn": k[1]["id"],
                            "womens": womens, "weight_class": cls, "limit": WEIGHT_LIMITS.get(cls),
-                           "rounds": c.get("format", {}).get("regulation", {}).get("periods", 3)})
+                           "rounds": rounds if rounds in (3, 5) else 3})
         if fights:
             fights = fights[::-1]  # the feed lists the main event last
             for i, f in enumerate(fights):

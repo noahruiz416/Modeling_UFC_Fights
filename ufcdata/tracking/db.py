@@ -182,8 +182,18 @@ def sync(st, kinds: dict) -> dict:
                 "settled": settle(c, st.tables["fights"], ids), "ratings_changed": add_ratings(c, rows, now()[:10])}
 
 
+def _what_if(r) -> bool:
+    options = json.loads(r.options)
+    asked = options.get("date")  # a card can still move by a day or two
+    return bool(options.get("what_if")) or bool(asked) and abs(pd.Timestamp(asked) - pd.Timestamp(r.fought_on)) > pd.Timedelta(days=2)
+
+
 def counted(c, source: str | None = None) -> pd.DataFrame:
-    """One graded row per fight: the last prediction made before it. This is what the record is built on."""
+    """One graded row per fight: the last prediction made before it. This is what the record is built on.
+
+    A question about another day or with the corners swapped is about a fight that did not happen, so it does not count.
+    """
     d = pd.read_sql("SELECT p.*, k.side, k.chance, k.stake, k.odds FROM predictions p LEFT JOIN picks k ON k.prediction_id = p.id "
                     "WHERE outcome IN ('a', 'b')" + (" AND source = ?" if source else ""), c, params=[source] if source else [])
+    d = d[pd.Series([not _what_if(r) for r in d.itertuples()], index=d.index, dtype=bool)]
     return d.sort_values("made_at").drop_duplicates("fight_id", keep="last")

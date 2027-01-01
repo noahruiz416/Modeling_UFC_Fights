@@ -1,7 +1,9 @@
 """The /v1 API: predictions you can call from any program, saved in the database as they are made."""
 import json
+import os
 import threading
 import time
+import traceback
 from datetime import date as Date
 from typing import Literal
 
@@ -174,7 +176,7 @@ def _fighter(L: Live, i: str) -> dict:
 
 def answer(L: Live, q: Ask) -> tuple[dict, dict]:
     """The reply, and the row to save."""
-    st, card, top = L.st, None, False
+    st, card, c, top, what_if = L.st, None, None, False, False
     if q.cid:
         if q.cid not in L.by_cid or not _ahead(L.by_cid[q.cid][0]):
             raise HTTPException(404, {"message": f"No upcoming fight with cid {q.cid!r}. See /v1/cards."})
@@ -183,8 +185,13 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
         when = days = pd.Timestamp(card["date"])
     else:
         a, b, red, rounds, f = L.find(q.a), L.find(q.b), q.red, q.rounds, None
-        if not q.date and (c := L.by_pair.get(frozenset((a, b)))) and _ahead(L.by_cid[c][0]):
+        c = L.by_pair.get(frozenset((a, b)))
+        c = c if c and _ahead(L.by_cid[c][0]) else None
+        if c and q.date and str(q.date) != L.by_cid[c][0]["date"]:
+            c, what_if = None, True  # they are booked, but not for that day
+        if c:
             card, f = L.by_cid[c]  # a real booking, so it fills in what was not sent
+            what_if = bool(q.red) and q.red != ("a" if f["a_id"] == a else "b")
             red, top = red or ("a" if f["a_id"] == a else "b"), f["top"]
             rounds = q.rounds if "rounds" in q.model_fields_set else f["rounds"]
         womens = L.womens[a]
@@ -221,13 +228,11 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
                     for g, v in sorted(points.items(), key=lambda x: -abs(x[1])) if abs(v) >= .05],
         "notes": notes, "red": red, "rounds": rounds, "weight_class": CLASSES.get(limit), "womens": womens,
         "date": _day(when), "event": None, "model": L.model_id}
-    cid = q.cid
-    if not cid and (c := L.by_pair.get(frozenset((a, b)))) and _ahead(L.by_cid[c][0]):
-        cid, card = c, L.by_cid[c][0]  # asked by name, but it is a real booking
+    cid = q.cid or c  # asked by name, but it can be a real booking
     reply["event"] = card and card["event"]
     row = {"app": q.app, "cid": cid, "starts": card and card["start"], "a_id": a, "b_id": b, "a": names["a"], "b": names["b"],
            "fight_date": card["date"] if card else _day(q.date), "event": card and card["event"], "a_win": reply["a_win"],
-           "options": json.dumps({"red": red, "rounds": rounds, "limit": limit, "date": _day(q.date)}, sort_keys=True), "model_id": L.model_id}
+           "options": json.dumps({"red": red, "rounds": rounds, "limit": limit, "date": _day(q.date)} | ({"what_if": True} if what_if else {}), sort_keys=True), "model_id": L.model_id}
     if card and (o := L.by_cid[cid][1].get("odds")):
         same = L.by_cid[cid][1]["a_id"] == a
         row |= {"market": o["p"] if same else round(1 - o["p"], 4), "a_odds": o["a" if same else "b"], "b_odds": o["b" if same else "a"]}
@@ -239,8 +244,11 @@ def answer(L: Live, q: Ask) -> tuple[dict, dict]:
 def health(request: Request):
     """Whether the server is running, which model it uses and how recent the data is."""
     s, L = request.app.state, live(request)
+    update = s.update
+    if "why" in update and os.environ.get("UFC_API_KEY"):  # this page is public, and an error can name files and addresses
+        update = update | {"why": "See the log of the server."}
     return {"ok": True, "model": L.model_id, "results_through": L.st.model["trained_through"], "trained_on": L.st.model["trained_on"],
-            "fighters": len(L.index), "upcoming_fights": len(L.by_cid), "update": s.update}
+            "fighters": len(L.index), "upcoming_fights": len(L.by_cid), "update": update}
 
 
 @router.get("/fighters")
@@ -453,6 +461,7 @@ def run_update(app, download: bool = True) -> None:
         app.state.update = {"state": "done", "at": db.now(), "new_results": report["new_results"], "new_predictions": report["new_predictions"]}
     except Exception as e:  # a scheduled run has nobody to raise to, so the reason goes in /v1/health
         app.state.update = {"state": "failed", "at": db.now(), "why": f"{type(e).__name__}: {e}"}
+        traceback.print_exc()
 
 
 def start_update(app) -> bool:

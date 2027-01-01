@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+A prediction with a `date` other than that of the booked fight is no longer saved as that fight. Before, it took the event, the odds and the date of the booking, and it could replace your real prediction in the record. Questions about another day or with the corners swapped no longer count in the record, also those you saved before.
+
+Security changes for a server with a key: `/docs` is off, `/v1/health` no longer shows the error of a failed update, requests are limited to 1 MB, and the website has a Content-Security-Policy. The Docker container no longer runs as root. If you have volumes from an earlier version, [give them to the new user](api.md#putting-it-online) before you start it.
+
+A damaged page from another prediction app can no longer hold up the server during an update.
+
 In the API website’s fighter search, Escape dismisses pending results. A slow response can no longer replace a newer query. If the connection drops, press Enter to retry without losing the matchup.
 
 Use **Upcoming cards** above the fighter fields to search across events by fighter, event number, date or division. Results are grouped by date and event. Choose a bout to see its breakdown, then return to the same search. Clear the search to browse the selected card. Cards without announced fights are skipped.

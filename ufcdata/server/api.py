@@ -22,7 +22,13 @@ from . import service
 from .config import update_hours
 
 WEB = Path(__file__).parent / "web"
-OPEN = ("/", "/v1/health", "/docs", "/openapi.json", "/favicon.ico")  # these work without a key
+OPEN = ("/", "/v1/health", "/openapi.json", "/favicon.ico")  # these work without a key
+DOCS = ("/docs", "/docs/oauth2-redirect", "/redoc")  # they load scripts from a CDN, which could read a key saved by the website
+LARGEST = 1_000_000  # bytes in a request. A batch of 50 fights is far smaller
+# The website only runs its own script. The styles set widths inline, and the fonts come from Google
+POLICY = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+          "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; "
+          "base-uri 'none'; frame-ancestors 'none'")
 
 
 @asynccontextmanager
@@ -56,15 +62,47 @@ async def check_key(request: Request, call_next):
     if not KEY and origin and request.method not in ("GET", "HEAD", "OPTIONS") and not {origin, "*"} & set(ORIGINS) \
             and origin.split("//")[-1] != request.headers.get("host"):
         return JSONResponse({"detail": {"message": "Another website can't do this. Add it to UFC_CORS to allow it."}}, 403)
+    if KEY and path in DOCS:
+        return JSONResponse({"detail": {"message": "The interactive docs are off when the server has a key. See docs/api.md."}}, 404)
     if KEY and request.method != "OPTIONS" and path not in OPEN and not path.startswith("/web/"):
         sent = request.headers.get("x-api-key") or request.headers.get("authorization", "").removeprefix("Bearer ")
         if not hmac.compare_digest(sent.encode(), KEY.encode()):
             return JSONResponse({"detail": {"message": "Missing or wrong API key."}}, 401)
-    return await call_next(request)
+    response = await call_next(request)
+    if path not in DOCS:
+        response.headers["Content-Security-Policy"] = POLICY
+    return response
 
 
 if ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["*"], allow_headers=["*"])
+
+
+class SizeLimit:
+    """Refuse a large request before it is in memory, also if it does not say how large it is."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        headers, parts = dict(scope["headers"]), []
+        size = int(headers.get(b"content-length") or 0)
+        while b"transfer-encoding" in headers and size <= LARGEST:  # sent in parts, so count them before anything reads them
+            parts.append(await receive())
+            size += len(parts[-1].get("body", b""))
+            if not parts[-1].get("more_body"):
+                break
+        if size > LARGEST:
+            return await JSONResponse({"detail": {"message": "That request is too large."}}, 413)(scope, receive, send)
+
+        async def again():
+            return parts.pop(0) if parts else await receive()
+        await self.app(scope, again, send)
+
+
+app.add_middleware(SizeLimit)
 
 
 @app.exception_handler(RequestValidationError)
