@@ -40,7 +40,7 @@ Jump to section:
   - [First paper](paper.md), which lists all 63 features and their coefficients
   - [Second paper](paper-styles.md), which tests fighter archetypes and neural networks against this model
   - Code: [ufcdata/modeling/model.py](../ufcdata/modeling/model.py) and [ufcdata/modeling/ratings.py](../ufcdata/modeling/ratings.py)
-  - Original model card: https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model/blob/main/Docs/Model_Card.md
+  - Original model card: `Docs/Model_Card.md` in the repository of Version 1, which is not public
 
 - Where to send questions or comments about the model:
   - https://github.com/noahruiz416/mma-analytics/issues
@@ -95,7 +95,7 @@ Jump to section:
 ### Preprocessing
 
 - Before March 21, 2010 the source always lists the winner first, so the order of the fighters is randomized
-- If one fighter is missing their age, height or reach, it is removed for both fighters. Otherwise the missingness itself predicts who loses, which is a form of target leakage
+- If one fighter is missing their age, height, reach or stance, it is removed for both fighters. Otherwise the missingness itself predicts who loses, which is a form of target leakage
 - Draws and no contests are not used to train the model
 - Every feature only uses fights from before the date of the fight, which prevents target leakage
 
@@ -104,6 +104,8 @@ Jump to section:
 ### Unitary results
 
 On December 26, 2026 I corrected one past fight that was credited to the wrong Jean Silva. The tables in this repository were created before the correction. After it, Version 3 picks 66.4% of winners instead of 66.3%. The model for how fights end was also replaced that day. On 2,065 fights from 2023 to 2026, its log loss over the six possible outcomes went from 1.566 to 1.550.
+
+On January 1, 2027 I corrected the stance feature, which counted a fighter with an unknown stance as not being a southpaw. Now the feature is left out if either stance is unknown. This is the case in 157 of 8,452 fights. I trained Version 3 in both ways and tested it on the same fights. The log loss went from 0.63064 to 0.63057 on 2,868 fights from 2017 to 2022, and from 0.61700 to 0.61698 on 2,069 fights from 2023 to 2026. Both differences are within the margin of error, so this corrects the input but does not make the model measurably better. The tables were created before this correction. The predictions in `app/` and new lines in the ledger use it.
 
 - Results on 2,069 fights from 2023 to 2026:
 

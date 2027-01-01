@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 
 import pandas as pd
@@ -331,3 +332,19 @@ def test_cards_put_the_red_corner_first():
 def test_the_model_never_sees_the_odds_or_the_result():
     used = [f for spec in experiments.EXPERIMENTS.values() for g in spec["groups"].values() for f in g]
     assert not [f for f in used if f.startswith(("market", "target"))]
+
+
+def test_a_broken_page_of_another_app_does_not_hold_up_the_server():
+    start = time.perf_counter()
+    for piece in ('<p class="text-base">', '<p class="text-base', '<div data-fight=""', "Model score "):
+        assert apps.parse(piece * 15000).empty  # 300 KB took about 20 seconds
+    assert time.perf_counter() - start < 5
+
+
+def test_rounds_from_the_feed_are_a_number():
+    who = lambda n, i: {"id": i, "order": int(i), "athlete": {"displayName": n}}
+    c = lambda cid, n: {"id": cid, "competitors": [who("X", "1"), who("Y", "2")], "status": {"type": {}},
+                        "format": {"regulation": {"periods": n}}}
+    ev = {"id": "9", "name": "UFC 1", "date": "2030-01-11T03:00Z", "status": {"type": {}},
+          "competitions": [c("1", "<img src=x onerror=alert(1)>"), c("2", 5), c("3", None)]}
+    assert [f["rounds"] for f in upcoming.cards([ev])[0]["fights"]] == [3, 5, 3]

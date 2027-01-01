@@ -49,6 +49,7 @@ For each generated file, document the path, source, how to reproduce it and why 
 - The update command rebuilds the website data. The website uses the bundled JSON in `app/` to display results without retraining. The model uses `ufcdata/modeling/archetypes.json` for fighter profiles. The research CSVs reproduce published tables.
 - The ledger records predictions and comparisons over time. Preserve all existing predictions. Keep raw downloads, personal databases and experimental weights local.
 - The existing ESPN snapshots support historical comparisons. Their presence and the exceptions in `.gitignore` do not establish redistribution rights. Review the sources and odds in the ledger and app before publishing further updates. Keep restricted inputs outside Git and use fictional records in tests.
+- `requirements.lock` lists the exact version and hash of every package in the Docker image. To reproduce it, run `uv pip compile pyproject.toml --generate-hashes --python-version 3.13 --universal --no-header -o requirements.lock`. Do this after each change to the dependencies.
 
 ### Before committing
 

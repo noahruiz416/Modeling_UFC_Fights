@@ -15,13 +15,15 @@ from . import espn
 
 URL = "https://agentmma.com/ai-results"
 FIGHTIQ = "https://fightiq-landing.pages.dev/"
-MARK = re.compile(r'<p class="text-base[^>]*>(.*?)</p><p class="text-sm[^>]*>(\w+ \d+, \d+)</p>'
-                  r'|<div data-fight=""([^>]*)>|Model score (?:<!-- -->)?(\d+)')
+# The page is someone else's. Without these limits, one that never closes a tag takes hours to read
+LONGEST = 5_000_000
+MARK = re.compile(r'<p class="text-base[^>]{0,300}>(.{0,300}?)</p><p class="text-sm[^>]{0,300}>(\w{1,20} \d{1,2}, \d{4})</p>'
+                  r'|<div data-fight=""([^>]{0,3000})>|Model score (?:<!-- -->)?(\d{1,3})')
 
 
 def parse(page: str) -> pd.DataFrame:
     rows, event = [], None
-    for m in MARK.finditer(page):
+    for m in MARK.finditer(page[:LONGEST]):
         if m[1]:
             event = html.unescape(m[1]), str(pd.Timestamp(m[2]).date())
         elif m[3] and event:

@@ -17,10 +17,10 @@ The tables below use log loss, a proper scoring rule for probabilities where low
 ## How the models were compared
 
 - All three models were tested on 2,259 fights, from August 6, 2022 to December 12, 2026
-- Version 1 is the saved `catBoost_final.pkl` file from the original repo, which was trained on fights up to July 30, 2022
+- Version 1 is the saved `catBoost_final.pkl` file from the original repo, which is not public. It was trained on fights up to July 30, 2022
 - Version 2 and Version 3 were retrained for this test using the same cutoff
 
-To run this yourself see [examples/compare_old_model.py](../examples/compare_old_model.py)
+To run this yourself see [examples/compare_old_model.py](../examples/compare_old_model.py). It needs that file.
 
 ## Results
 

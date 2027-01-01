@@ -11,12 +11,31 @@ from ufcdata.modeling import model
 
 APP = Path(__file__).parent.parent / "app"
 DATA = Path(__file__).parent.parent / "data/processed/model_fights.parquet"
+
+
+@pytest.fixture(scope="module")
+def table():
+    """The real table if it was built. Otherwise random fights with the same columns, so that CI runs these tests too."""
+    if DATA.exists():
+        return pd.read_parquet(DATA)
+    rng, n = np.random.default_rng(0), 600
+    shared = [f for f in model.FEATURES if f not in model.CORNER]
+    sides = {f"{s}_{f}": rng.normal(size=n) for s in "ab" for f in dict.fromkeys(shared + model.METHOD_SIDE)}
+    df = pd.DataFrame(sides | {f"diff_{f}": sides[f"a_{f}"] - sides[f"b_{f}"] for f in shared}
+                      | {f: rng.choice([-1.0, 0.0, 1.0], n) for f in model.CORNER})
+    df["date"] = pd.date_range("2018-01-01", "2024-12-31", periods=n).normalize()
+    df["weight_limit_lbs"], df["is_womens"] = rng.choice([135.0, 155.0, 185.0], n), rng.random(n) < .2
+    df["scheduled_rounds"] = rng.choice([3, 5], n)
+    df["target_a_win"] = (df.diff_rating + rng.normal(size=n) > 0).astype(int)
+    df["target_method"] = rng.choice(model.METHODS, n)
+    return df
+
+
 needs_data = pytest.mark.skipif(not DATA.exists(), reason="run python -m ufcdata build first")
 
 
-@needs_data
-def test_swapping_fighters_flips_the_answer():
-    df = pd.read_parquet(DATA)
+def test_swapping_fighters_flips_the_answer(table):
+    df = table
     m, x = model.train(df), df.tail(300)
     flip = x.rename(columns=lambda c: "b" + c[1:] if c[:2] == "a_" else "a" + c[1:] if c[:2] == "b_" else c)
     diffs = [c for c in flip if c.startswith("diff_")]
@@ -32,9 +51,8 @@ def test_swapping_fighters_flips_the_answer():
     np.testing.assert_allclose(p.distance, q.distance)
 
 
-@needs_data
-def test_training_ignores_fights_after_the_cutoff():
-    df, cut = pd.read_parquet(DATA), pd.Timestamp("2022-01-01")
+def test_training_ignores_fights_after_the_cutoff(table):
+    df, cut = table, pd.Timestamp("2022-01-01")
     assert model.train(df, cut)["coef"] == model.train(df[df.date < cut], cut)["coef"]
 
 

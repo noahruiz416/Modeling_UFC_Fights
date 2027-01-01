@@ -359,3 +359,47 @@ def test_a_negative_schedule_does_not_run_nonstop(raw_dir, monkeypatch):
     monkeypatch.setenv("UFC_UPDATE_HOURS", "-1")
     with TestClient(app) as c:
         assert c.get("/v1/health").status_code == 200
+
+
+def test_another_date_or_corner_is_not_the_booked_fight(client):
+    """Only a question about the fight as it is booked may stand for it in the record."""
+    real = ask(client).json()
+    far = ask(client, date=str((SOON + pd.Timedelta(days=900)).date())).json()
+    assert far["event"] is None and "odds" not in far
+    assert ask(client, date=CARD["date"]).json()["event"] == CARD["event"]
+    assert ask(client, red="b").json()["event"] == CARD["event"]  # the corner he has
+    swapped = ask(client, red="a").json()
+    with db.connect() as c:
+        rows = {r["id"]: r for r in c.execute("SELECT * FROM predictions")}
+        assert rows[far["id"]]["cid"] is None and rows[far["id"]]["market"] is None
+        c.execute("DELETE FROM predictions WHERE id NOT IN (?, ?, ?)", (real["id"], far["id"], swapped["id"]))
+        db.settle(c, fights((CARD["date"], "al")))
+        assert list(db.counted(c).id) == [real["id"]]
+
+
+def test_a_question_about_a_later_day_does_not_count_for_an_earlier_fight(client):
+    for i, day in enumerate(("2024-05-04", "2024-05-05", "2026-01-01")):
+        saved(f"2024-05-0{i + 1}T12:00:00+00:00", day=day, app=day, options=json.dumps({"date": day}))
+    with db.connect() as c:
+        db.settle(c, fights(("2024-05-04", "al")))
+        assert list(db.counted(c).app) == ["2024-05-05"]
+
+
+def test_the_key_page_is_not_shared_with_scripts_from_elsewhere(client, monkeypatch):
+    assert client.get("/docs").status_code == 200
+    assert "script-src 'self';" in client.get("/").headers["content-security-policy"]
+    monkeypatch.setattr(api, "KEY", "secret")
+    assert {client.get(p, headers={"X-API-Key": "secret"}).status_code for p in api.DOCS} == {404}
+
+
+def test_a_failed_update_does_not_publish_the_error(client, monkeypatch):
+    monkeypatch.setattr(app.state, "update", {"state": "failed", "why": "OSError: /home/me/data"}, raising=False)
+    assert "/home/me" in client.get("/v1/health").json()["update"]["why"]
+    monkeypatch.setenv("UFC_API_KEY", "secret")
+    assert "/home/me" not in client.get("/v1/health").text
+
+
+def test_a_large_request_is_refused(client):
+    assert client.post("/v1/predictions", content=b"x" * (api.LARGEST + 1)).status_code == 413
+    pieces = (b" " * 100_000 for _ in range(20))  # sent in pieces, without a length
+    assert client.post("/v1/predictions", content=pieces, headers={"Content-Type": "application/json"}).status_code == 413
