@@ -26,7 +26,7 @@ Picks stay in the browser profile and address where you saved them. See [Reading
 
 Version 3 picked the winner in 66.3% of 2,069 fights from 2023 to 2026. On the 1,788 fights with recorded betting odds, the model picked 66.9% correctly and the odds picked 69.6%. I don't recommend betting real money on the model.
 
-On December 26, 2026 I corrected a fight credited to the wrong Jean Silva. That changes the full-sample figure from 66.3% to 66.4%. The tables in this repository predate that correction.
+On December 26, 2026 I corrected a fight credited to the wrong Jean Silva. That changes the full-sample figure from 66.3% to 66.4%. The tables in this repository predate that correction and a smaller one to the stance feature. The app has both. [Maintenance](docs/maintenance.md#why-some-figures-differ) lists the differences.
 
 <details>
 <summary>Model history, features and experiments</summary>
@@ -35,7 +35,7 @@ On December 26, 2026 I corrected a fight credited to the wrong Jean Silva. That 
 
 | Model | Inputs | Accuracy, 2023–2026 |
 | --- | --- | --- |
-| [V1, CatBoost](https://github.com/noahruiz416/UFC-Fight-Prediction-Application-Model) | 8 features, including names | See below |
+| V1, CatBoost (the original project, not public) | 8 features, including names | See below |
 | V2, logistic regression | 29 features from earlier UFC fights, excluding names | 64.7% |
 | V3, logistic regression | 63 features, adding opponent strength, non-UFC records and corner assignment | 66.3% |
 

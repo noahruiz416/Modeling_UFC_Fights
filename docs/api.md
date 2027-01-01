@@ -41,7 +41,7 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 | Field | What it means |
 |---|---|
 | `a`, `b` | The two fighters, by full name or id. Two fighters who share a name need an id |
-| `cid` | A fight from `/v1/cards`, in place of the names. The corners, rounds, weight class and odds are filled in. The same is done if you send the names of two fighters who are booked to fight each other, without a date |
+| `cid` | A fight from `/v1/cards`, in place of the names. The corners, rounds, weight class and odds are filled in. The same is done if you send the names of two fighters who are booked to fight each other, without a date or with the date of that card |
 | `red` | `"a"` or `"b"`, if you know who has the red corner |
 | `rounds` | 3 or 5. The default is 3 |
 | `weight_class` | The default is the heavier of the two fighters' usual classes |
@@ -60,7 +60,11 @@ const r = await fetch('http://localhost:8000/v1/predictions', {
 | `a.archetype`, `b.archetype` | The cluster each fighter belongs to based on career stats. This does not change the prediction |
 | `notes` | Anything that makes the prediction less certain, such as a fighter with few UFC fights |
 | `model` | The exact model that answered. `3` is the version, followed by the last fight date it learned from |
+| `odds` | The betting odds at the time, if the fight is booked and has any |
 | `id` | Used to look up the prediction later or to add your pick |
+| `new` | `false` if the same question was already saved with the same answer. Then `id` is the one of the earlier prediction |
+
+If no fighter has the name you sent, the answer is a 404 error with similar names in `did_you_mean`. If several do, it is a 409 error with their ids in `candidates`.
 
 ## Other endpoints
 
@@ -109,7 +113,7 @@ By default the server only accepts requests from your own computer. To allow oth
 UFC_API_KEY=pick-a-long-random-key python -m ufcdata serve --host 0.0.0.0 --update-hours 24
 ```
 
-Programs send the key in an `X-API-Key` header, and the website asks for it once. The server does not support HTTPS on its own, so it should be placed behind a host or proxy that does. Without HTTPS, other people on the network may be able to read the key.
+Programs send the key in an `X-API-Key` header or as a bearer token, and the website asks for it once. The server does not support HTTPS on its own, so it should be placed behind a host or proxy that does. Without HTTPS, other people on the network may be able to read the key.
 
 With a key, the interactive docs at `/docs` are off, because they load scripts from another site, and those could read the key that the website saved. Use them on your own computer without a key. A request can be at most 1 MB. If an update fails, `/v1/health` only says so, and the reason is in the log of the server.
 
